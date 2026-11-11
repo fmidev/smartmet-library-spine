@@ -161,6 +161,8 @@ make %{_smp_mflags}
 %{_libdir}/lib%{LIBNAME}.so
 %defattr(0644,root,root,0755)
 %{_datadir}/smartmet/explorer
+%dir %{_datadir}/smartmet/config-schema
+%{_datadir}/smartmet/config-schema/spine.json
 
 %files -n %{SPECNAME}-devel
 %defattr(0644,root,root,0755)
@@ -183,6 +185,10 @@ make %{_smp_mflags}
 - Include cleanup: headers include what they use and prefer forward declarations,
   unnecessary includes removed. No functional changes, but code using these headers may
   need to add includes it used to get indirectly
+
+* Wed Nov 11 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.11.11-4.fmi
+- Added a schema of the main configuration file settings read by spine (types, defaults,
+  host overrides, removed settings), installed as config-schema/spine.json
 
 * Wed Nov 11 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.11.11-3.fmi
 - Fixed typos in messages, comments and identifiers

@@ -1,0 +1,196 @@
+{
+  "schema": "smartmet-config-schema/1",
+  "module": "spine",
+  "package": "smartmet-library-spine",
+  "format": "libconfig",
+  "doc": "Settings of the server's main configuration file (smartmet.conf, backend.conf, frontend.conf) read by the spine library. The server's own schema extends this one.",
+  "defs": {
+    "pool": {
+      "type": "group",
+      "settings": {
+        "maxthreads": {
+          "type": "oneOf",
+          "defaultDoc": "the number of hardware threads",
+          "doc": "Threads in the pool: a count, or a percentage of the hardware threads such as \"200%\". 0 disables the pool.",
+          "options": [{ "type": "int", "min": 0 }, { "type": "string", "format": "threads" }]
+        },
+        "maxrequeuesize": { "type": "int", "default": 100, "min": 0, "hostOverride": true, "doc": "Requests waiting for a thread before new ones are refused." }
+      }
+    },
+    "ipFilters": {
+      "type": "oneOf",
+      "hostOverride": true,
+      "doc": "Allowed client addresses (CIDR) for the plugin. Without the setting every client is allowed.",
+      "options": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ]
+    },
+    "module": {
+      "type": "group",
+      "doc": "Loading of one engine or plugin.",
+      "settings": {
+        "disabled": { "type": "bool", "default": false, "hostOverride": true, "doc": "Do not load the module." },
+        "configfile": {
+          "type": "string",
+          "hostOverride": true,
+          "format": "path",
+          "pathBase": "file-dir",
+          "doc": "The module's configuration file, relative to the file with the setting. $(HOSTNAME) is expanded."
+        },
+        "configpath": {
+          "type": "string",
+          "format": "path",
+          "pathBase": "file-dir",
+          "doc": "A directory with host specific configuration files name.host.domain.conf, name.host.conf, name.conf; used when configfile is not set."
+        },
+        "libfile": {
+          "type": "string",
+          "format": "path",
+          "pathBase": "file-dir",
+          "defaultDoc": "<libdir>/<engines|plugins>/<name>.so",
+          "doc": "The shared object to load."
+        },
+        "ip_filters": { "$ref": "ipFilters" }
+      }
+    }
+  },
+  "root": {
+    "type": "group",
+    "settings": {
+      "port": { "type": "int", "default": 8080, "min": 1, "max": 65535, "rangeLevel": "error", "hostOverride": true, "doc": "HTTP port." },
+      "timeout": { "type": "int", "default": 60, "unit": "seconds", "hostOverride": true, "doc": "Connection timeout." },
+      "user": { "type": "string", "hostOverride": true, "doc": "Unix user the server runs as." },
+      "libdir": { "type": "string", "default": "/usr/share/smartmet", "format": "path", "pathBase": "absolute", "hostOverride": true, "doc": "Directory of the engines and plugins." },
+      "locale": { "type": "string", "default": "fi_FI.UTF-8", "hostOverride": true },
+      "verbose": { "type": "bool", "default": false, "hostOverride": true },
+      "debug": { "type": "bool", "default": false, "hostOverride": true },
+      "quiet": { "type": "bool", "default": false, "hostOverride": true },
+      "stacktrace": { "type": "bool", "default": false, "hostOverride": true, "doc": "Print stack traces of exceptions." },
+      "logrequests": { "type": "bool", "default": false, "hostOverride": true, "doc": "Print requests to the terminal (journal)." },
+      "compress": { "type": "bool", "default": false, "hostOverride": true, "doc": "Compress HTTP responses when the client accepts it." },
+      "compresslimit": { "type": "int", "default": 1000, "unit": "bytes", "min": 0, "hostOverride": true, "doc": "Do not compress smaller responses." },
+      "compresscodings": {
+        "type": "string",
+        "hostOverride": true,
+        "defaultDoc": "every coding the server supports",
+        "doc": "Comma separated content codings offered, in preference order, for example \"zstd,gzip\". Unknown codings stop the server."
+      },
+      "defaultlogging": { "type": "bool", "default": true, "hostOverride": true, "doc": "Write access logs." },
+      "lazylinking": { "type": "bool", "default": true, "hostOverride": true, "doc": "Allow modules with unresolved symbols to load." },
+      "accesslogdir": { "type": "string", "default": "/var/log/smartmet", "format": "path", "pathBase": "absolute", "hostOverride": true },
+      "new_handler": {
+        "type": "string",
+        "default": "default",
+        "enum": ["default", "bad_alloc", "terminate"],
+        "hostOverride": true,
+        "doc": "What happens when memory runs out."
+      },
+      "stalewhilerevalidate": { "type": "int", "default": 60, "unit": "seconds", "min": 0, "hostOverride": true, "doc": "Cache-Control stale-while-revalidate; 0 disables." },
+      "staleiferror": { "type": "int", "default": 86400, "unit": "seconds", "min": 0, "hostOverride": true, "doc": "Cache-Control stale-if-error; 0 disables." },
+      "maxrequestsize": {
+        "type": "int",
+        "removed": "the configuration file has never set this; use the command line option --maxrequestsize (default 131072)"
+      },
+      "maxactiverequests": { "type": "int", "hostOverride": true, "deprecated": "use activerequests.limit" },
+      "encryption": {
+        "type": "group",
+        "settings": {
+          "enabled": { "type": "bool", "default": false, "hostOverride": true },
+          "certificatefile": { "type": "string", "hostOverride": true, "format": "path", "pathBase": "include-dir" },
+          "privatekeyfile": { "type": "string", "hostOverride": true, "format": "path", "pathBase": "include-dir" },
+          "passwordfile": { "type": "string", "hostOverride": true, "format": "path", "pathBase": "include-dir" },
+          "password": { "type": "string", "hostOverride": true, "secret": true }
+        }
+      },
+      "dns": {
+        "type": "group",
+        "doc": "Reverse DNS lookups of client addresses for diagnostics.",
+        "settings": {
+          "resolve": { "type": "bool", "default": true, "hostOverride": true },
+          "cachesize": { "type": "int", "default": 200000, "min": 0, "hostOverride": true },
+          "positivettl": { "type": "int", "default": 3600, "unit": "seconds", "min": 0, "hostOverride": true },
+          "negativettl": { "type": "int", "default": 60, "unit": "seconds", "min": 0, "hostOverride": true },
+          "threads": { "type": "int", "default": 1, "min": 1, "hostOverride": true },
+          "maxqueuesize": { "type": "int", "default": 1000, "min": 0, "hostOverride": true }
+        }
+      },
+      "activerequests": {
+        "type": "group",
+        "doc": "Load throttling: the number of simultaneous active requests.",
+        "settings": {
+          "limit": { "type": "int", "default": 100, "min": 1, "hostOverride": true, "doc": "Never allow more simultaneous active requests." },
+          "start_limit": { "type": "int", "default": 50, "min": 1, "hostOverride": true, "doc": "Allowed after the start." },
+          "restart_limit": { "type": "int", "defaultDoc": "start_limit", "min": 1, "hostOverride": true, "doc": "The current limit drops to this when limit is reached." },
+          "increase_rate": { "type": "int", "default": 10, "min": 1, "hostOverride": true, "doc": "Raise the current limit after this many successful requests." },
+          "alert_limit": { "type": "int", "removed": "the alert script settings were removed in spine 25.5" },
+          "alert_script": { "type": "string", "removed": "the alert script settings were removed in spine 25.5" }
+        }
+      },
+      "adminpool": { "$ref": "pool", "doc": "Threads for admin requests." },
+      "slowpool": { "$ref": "pool", "doc": "Threads for slow requests." },
+      "fastpool": { "$ref": "pool", "doc": "Threads for fast requests." },
+      "admin": {
+        "type": "group",
+        "doc": "The admin interface.",
+        "settings": {
+          "uri": { "type": "string", "default": "/admin" },
+          "user": { "type": "string", "secret": true, "doc": "Required together with password." },
+          "password": { "type": "string", "secret": true },
+          "ip_filters": {
+            "$ref": "ipFilters",
+            "defaultDoc": "private networks with admin.user/password, otherwise localhost only",
+            "doc": "Clients (CIDR) allowed to make admin requests."
+          }
+        }
+      },
+      "opentelemetry": {
+        "type": "group",
+        "doc": "OpenTelemetry export.",
+        "settings": {
+          "enabled": { "type": "bool", "default": false },
+          "endpoint": { "type": "string", "default": "http://localhost:4318" },
+          "service_name": { "type": "string", "default": "smartmet-server" },
+          "service_version": { "type": "string" },
+          "timeout_ms": { "type": "int", "default": 10000, "min": 1 },
+          "batch": { "type": "bool", "default": true },
+          "traces": { "type": "bool", "default": true },
+          "batch_max_queue_size": { "type": "int", "default": 2048, "min": 1 },
+          "batch_schedule_delay_ms": { "type": "int", "default": 5000, "min": 1 },
+          "metrics_interval_s": { "type": "int", "default": 60, "min": 0, "doc": "0 disables metrics." },
+          "headers": { "type": "group", "map": { "node": { "type": "string", "secret": true } } }
+        }
+      },
+      "api_catalog": {
+        "type": "group",
+        "doc": "The API catalog (/api, /.well-known/api-catalog), the OpenAPI documents (/api/docs) and the data explorer.",
+        "settings": {
+          "enabled": { "type": "bool", "default": true },
+          "ui": { "type": "bool", "default": true, "doc": "Serve /api/docs." },
+          "expand_collections": { "type": "bool", "default": true },
+          "max_enum": { "type": "int", "default": 1000, "min": 0, "rangeLevel": "error" },
+          "swagger_ui_dir": { "type": "string", "format": "path", "pathBase": "absolute" },
+          "map_tiles": { "type": "string", "doc": "A path or an http(s) URL of map tiles." },
+          "map_tile_size": { "type": "int", "default": 256, "min": 64, "max": 4096, "rangeLevel": "error" },
+          "map_attribution": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "explorer": { "type": "bool" },
+          "explorer_dir": { "type": "string", "format": "path", "pathBase": "absolute" },
+          "explorer_ip_filters": { "$ref": "ipFilters", "hostOverride": false, "defaultDoc": "private networks" },
+          "uplot_dir": { "type": "string", "format": "path", "pathBase": "absolute" },
+          "palette_dir": { "type": "string", "format": "path", "pathBase": "absolute" },
+          "palette_config": { "type": "string", "format": "path", "pathBase": "absolute" },
+          "explorer_defaults": { "type": "group", "additional": "allow" },
+          "basemap": { "type": "group", "additional": "allow" },
+          "basemap_detail": { "type": "group", "additional": "allow" }
+        }
+      },
+      "robots_txt": { "type": "string", "format": "path", "pathBase": "absolute", "doc": "File served as /robots.txt." },
+      "shutdownTimeout": { "type": "int", "default": 60, "unit": "seconds", "min": 0 },
+      "overrides": { "type": "overrides", "doc": "Host specific values: entries with name = [host name prefixes]." },
+      "engines": { "type": "group", "map": { "node": { "$ref": "module" } }, "doc": "Engines to load, by name." },
+      "plugins": { "type": "group", "map": { "node": { "$ref": "module" } }, "doc": "Plugins to load, by name." }
+    }
+  }
+}
