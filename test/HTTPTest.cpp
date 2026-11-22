@@ -1915,6 +1915,44 @@ void response_unknown_status_code()
   TEST_PASSED();
 }
 
+void parse_one_urlencoded_post_names()
+{
+  // Parameter names of a form encoded body are decoded like those of a query string
+  auto parsed = SmartMet::Spine::HTTP::parseOneRequest(
+      "POST /x HTTP/1.1\r\n"
+      "Content-Type: application/x-www-form-urlencoded\r\n"
+      "Content-Length: 8\r\n"
+      "\r\n"
+      "a%2Db=1&");
+
+  if (parsed.status != SmartMet::Spine::HTTP::ParsingStatus::COMPLETE)
+    TEST_FAILED("Failed to parse a form encoded POST request");
+
+  auto value = parsed.request->getParameter("a-b");
+  if (!value || *value != "1")
+    TEST_FAILED("The parameter name of a form encoded body was not decoded");
+
+  if (parsed.request->getParameterCount() != 1)
+    TEST_FAILED("Expected one parameter, got " +
+                std::to_string(parsed.request->getParameterCount()));
+
+  // An empty body has no parameters
+  parsed = SmartMet::Spine::HTTP::parseOneRequest(
+      "POST /x HTTP/1.1\r\n"
+      "Content-Type: application/x-www-form-urlencoded\r\n"
+      "Content-Length: 0\r\n"
+      "\r\n");
+
+  if (parsed.status != SmartMet::Spine::HTTP::ParsingStatus::COMPLETE)
+    TEST_FAILED("Failed to parse a form encoded POST request with an empty body");
+
+  if (parsed.request->getParameterCount() != 0)
+    TEST_FAILED("Expected no parameters for an empty body, got " +
+                std::to_string(parsed.request->getParameterCount()));
+
+  TEST_PASSED();
+}
+
 class tests : public tframe::tests
 {
   virtual const char* error_message_prefix() const { return "\n\t"; }
@@ -1988,6 +2026,7 @@ class tests : public tframe::tests
     TEST(stock_reply_length_required);
     TEST(tostring_encodes_parameter_names);
     TEST(response_unknown_status_code);
+    TEST(parse_one_urlencoded_post_names);
   }
 };
 }  // namespace HTTPTest

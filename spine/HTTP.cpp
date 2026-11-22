@@ -98,7 +98,10 @@ void parseTokens(SmartMet::Spine::HTTP::ParamMap& outputMap,
       for (const auto& token : getTokens)
       {
         auto delimiter_range = boost::algorithm::find_first(token, "=");
-        auto first = std::string(token.begin(), delimiter_range.begin());
+        auto first = SmartMet::Spine::HTTP::urldecode(
+            std::string(token.begin(), delimiter_range.begin()));
+        if (first.empty())  // Ignore any empty parameters
+          continue;
         auto second = std::string(delimiter_range.end(), token.end());
 
         boost::algorithm::replace_all(second, "+", " ");      // replace plusses with spaces
@@ -114,7 +117,10 @@ void parseTokens(SmartMet::Spine::HTTP::ParamMap& outputMap,
       for (const auto& token : getTokens)
       {
         auto delimiter_range = boost::algorithm::find_first(token, "=");
-        auto first = std::string(token.begin(), delimiter_range.begin());
+        auto first = SmartMet::Spine::HTTP::urldecode(
+            std::string(token.begin(), delimiter_range.begin()));
+        if (first.empty())  // Ignore any empty parameters
+          continue;
         auto second = std::string(delimiter_range.end(), token.end());
 
         boost::algorithm::replace_all(second, "+", " ");  // replace plusses with spaces
