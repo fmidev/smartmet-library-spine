@@ -1858,6 +1858,32 @@ void stock_reply_length_required()
   TEST_PASSED();
 }
 
+void tostring_encodes_parameter_names()
+{
+  // Parameter names are percent-decoded when parsed, so they must be encoded
+  // again when the request is serialised, like getURI() does.
+  auto parsed = SmartMet::Spine::HTTP::parseOneRequest("GET /x?a%26b=1 HTTP/1.1\r\n\r\n");
+  if (parsed.status != SmartMet::Spine::HTTP::ParsingStatus::COMPLETE)
+    TEST_FAILED("Failed to parse a request with an encoded parameter name");
+
+  if (parsed.request->toString() != "GET /x?a%26b=1 HTTP/1.1\r\n\r\n")
+    TEST_FAILED("Parameter name was not encoded by toString(): " + parsed.request->toString());
+
+  if (parsed.request->getQueryString() != "?a%26b=1")
+    TEST_FAILED("Parameter name was not encoded by getQueryString(): " +
+                parsed.request->getQueryString());
+
+  // A decoded CR LF in a name must not end the request line
+  parsed = SmartMet::Spine::HTTP::parseOneRequest("GET /x?a%0D%0AX:%20y=1 HTTP/1.1\r\n\r\n");
+  if (parsed.status != SmartMet::Spine::HTTP::ParsingStatus::COMPLETE)
+    TEST_FAILED("Failed to parse a request with CR LF in a parameter name");
+
+  if (parsed.request->toString().find("\r\nX: y") != std::string::npos)
+    TEST_FAILED("CR LF in a parameter name was written as such by toString()");
+
+  TEST_PASSED();
+}
+
 class tests : public tframe::tests
 {
   virtual const char* error_message_prefix() const { return "\n\t"; }
@@ -1929,6 +1955,7 @@ class tests : public tframe::tests
     TEST(base64_data_url_with_plus);
     TEST(urldecode_invalid_hex);
     TEST(stock_reply_length_required);
+    TEST(tostring_encodes_parameter_names);
   }
 };
 }  // namespace HTTPTest

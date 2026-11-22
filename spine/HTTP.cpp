@@ -515,7 +515,7 @@ void appendUrlEncodedParameters(std::string& out, const ParamMap& theParameters)
   {
     paramValue = it->second;
     paramValue = urlencode(paramValue);
-    out += it->first;
+    out += urlencode(it->first);
     out += '=';
     out += paramValue;
     out += '&';
@@ -523,7 +523,7 @@ void appendUrlEncodedParameters(std::string& out, const ParamMap& theParameters)
 
   paramValue = nextToLast->second;
   paramValue = urlencode(paramValue);
-  out += nextToLast->first;
+  out += urlencode(nextToLast->first);
   out += '=';
   out += paramValue;
 }
@@ -975,7 +975,7 @@ std::string Request::getQueryString() const
       {
         paramValue = it->second;
         paramValue = urlencode(paramValue);
-        ret += it->first;
+        ret += urlencode(it->first);
         ret += '=';
         ret += paramValue;
         ret += '&';
@@ -983,7 +983,7 @@ std::string Request::getQueryString() const
 
       paramValue = nextToLast->second;
       paramValue = urlencode(paramValue);
-      ret += nextToLast->first;
+      ret += urlencode(nextToLast->first);
       ret += '=';
       ret += paramValue;
     }
