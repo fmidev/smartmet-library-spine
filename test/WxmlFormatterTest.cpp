@@ -173,6 +173,40 @@ void empty()
   TEST_PASSED();
 }
 
+void paging()
+{
+  // The first row printed is not row zero when paging is used
+  SmartMet::Spine::Table tab;
+  SmartMet::Spine::TableFormatter::Names names = {"col0",    "col1",       "origintime", "xmltime",
+                                                  "weekday", "timestring", "name",       "geoid",
+                                                  "longitude", "latitude"};
+  for (int j = 0; j < 3; j++)
+    for (int i = 0; i < 10; i++)
+      tab.set(i, j, names[i] + tostr(j));
+
+  tab.setPaging(1, 0);
+
+  for (const std::string version : {"1.00", "2.00"})
+  {
+    SmartMet::Spine::HTTP::Request req;
+    req.setParameter("version", version);
+
+    SmartMet::Spine::WxmlFormatter fmt;
+    auto out = fmt.format(tab, names, req, config);
+
+    if (out.find("</meta>\n<location name=\"name1\"") == std::string::npos)
+      TEST_FAILED("The first location should follow the meta element in version " + version +
+                  ": " + out);
+
+    if (out.find("name0") != std::string::npos)
+      TEST_FAILED("The first row should have been skipped in version " + version);
+  }
+
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -187,6 +221,7 @@ class tests : public tframe::tests
     TEST(version1);
     TEST(version2);
     TEST(empty);
+    TEST(paging);
   }
 };
 

@@ -198,7 +198,7 @@ std::string WxmlFormatter::format_100(const Table& theTable,
     {
       if (theTable.get(col_geoid, j) != current_geoid)
       {
-        if (j != 0)
+        if (j != *rows.begin())  // the first row is not row zero when paging is used
           out += "</location>\n";
 
         current_geoid = theTable.get(col_geoid, j);
@@ -324,7 +324,7 @@ std::string WxmlFormatter::format_200(const Table& theTable,
     {
       if (theTable.get(col_geoid, j) != current_geoid)
       {
-        if (j != 0)
+        if (j != *rows.begin())  // the first row is not row zero when paging is used
           out += "</location>\n";
 
         current_geoid = theTable.get(col_geoid, j);
