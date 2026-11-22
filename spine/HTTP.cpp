@@ -329,8 +329,8 @@ const std::string service_unavailable =
 
 const std::string length_required =
     "<html>"
-    "<head><title>Service Unavailable</title></head>"
-    "<body><h1>503 Service Unavailable</h1></body>"
+    "<head><title>Length Required</title></head>"
+    "<body><h1>411 Length Required</h1></body>"
     "</html>";
 
 const std::string precondition_failed =

@@ -1846,6 +1846,18 @@ void urldecode_invalid_hex()
   TEST_PASSED();
 }
 
+void stock_reply_length_required()
+{
+  SmartMet::Spine::HTTP::Response response;
+  response.setStatus(SmartMet::Spine::HTTP::Status::length_required, true);
+
+  const std::string content = response.getContent();
+  if (content.find("411 Length Required") == std::string::npos)
+    TEST_FAILED("Incorrect stock reply for 411 Length Required: " + content);
+
+  TEST_PASSED();
+}
+
 class tests : public tframe::tests
 {
   virtual const char* error_message_prefix() const { return "\n\t"; }
@@ -1916,6 +1928,7 @@ class tests : public tframe::tests
     TEST(parse_one_garbled_head);
     TEST(base64_data_url_with_plus);
     TEST(urldecode_invalid_hex);
+    TEST(stock_reply_length_required);
   }
 };
 }  // namespace HTTPTest
