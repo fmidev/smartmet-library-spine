@@ -36,7 +36,7 @@ std::string HtmlFormatter::format(const Table& theTable,
     if (!missing)
       miss = "nan";
     else
-      miss = *missing;
+      miss = htmlescape(*missing);
 
     const Table::Indexes cols = theTable.columns();
     const Table::Indexes rows = theTable.rows();

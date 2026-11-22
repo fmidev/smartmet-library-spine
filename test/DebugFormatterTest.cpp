@@ -7,6 +7,7 @@
 
 #include "DebugFormatter.h"
 #include "HTTP.h"
+#include "HtmlFormatter.h"
 #include "Table.h"
 #include "TableFormatter.h"
 #include "TableFormatterOptions.h"
@@ -186,6 +187,38 @@ void multiline()
   TEST_PASSED();
 }
 
+// The missing text is a request parameter and must be escaped like the values are.
+// The same applies to HtmlFormatter, which has no test program of its own.
+void missingtext_escaping()
+{
+  SmartMet::Spine::Table tab;
+  SmartMet::Spine::TableFormatter::Names names;
+  names.push_back("col0");
+  names.push_back("col1");
+
+  tab.set(0, 0, "");
+  tab.set(1, 0, "x");
+
+  SmartMet::Spine::HTTP::Request req;
+  req.setParameter("missingtext", "<script>alert(1)</script>");
+
+  SmartMet::Spine::DebugFormatter debugfmt;
+  auto out = debugfmt.format(tab, names, req, config);
+  if (out.find("<script>") != std::string::npos)
+    TEST_FAILED("DebugFormatter did not escape the missing text: " + out);
+  if (out.find("&lt;script&gt;alert(1)&lt;/script&gt;") == std::string::npos)
+    TEST_FAILED("DebugFormatter did not print the escaped missing text: " + out);
+
+  SmartMet::Spine::HtmlFormatter htmlfmt;
+  out = htmlfmt.format(tab, names, req, config);
+  if (out.find("<script>") != std::string::npos)
+    TEST_FAILED("HtmlFormatter did not escape the missing text: " + out);
+  if (out.find("&lt;script&gt;alert(1)&lt;/script&gt;") == std::string::npos)
+    TEST_FAILED("HtmlFormatter did not print the escaped missing text: " + out);
+
+  TEST_PASSED();
+}
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -202,6 +235,7 @@ class tests : public tframe::tests
     TEST(basic_incomplete_names_from_table);
     TEST(empty);
     TEST(multiline);
+    TEST(missingtext_escaping);
   }
 };
 

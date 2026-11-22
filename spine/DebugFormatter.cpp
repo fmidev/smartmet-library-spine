@@ -24,7 +24,7 @@ std::string DebugFormatter::missing_value(const HTTP::Request& theReq) const
   if (!missing)
     miss = "nan";
   else
-    miss = *missing;
+    miss = htmlescape(*missing);
 
   return miss;
 }
