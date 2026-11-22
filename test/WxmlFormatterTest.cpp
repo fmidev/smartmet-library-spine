@@ -207,6 +207,39 @@ void paging()
 
 // ----------------------------------------------------------------------
 
+void escaping()
+{
+  // The characters &, < and " are not allowed as such in attribute values
+  SmartMet::Spine::Table tab;
+  SmartMet::Spine::TableFormatter::Names names = {"col0",    "col1",       "origintime", "xmltime",
+                                                  "weekday", "timestring", "name",       "geoid",
+                                                  "longitude", "latitude"};
+  for (int i = 0; i < 10; i++)
+    tab.set(i, 0, names[i] + "0");
+  tab.set(0, 0, "x<y & \"z\"");
+  tab.set(6, 0, "A \"B\" & <C>");
+
+  for (const std::string version : {"1.00", "2.00"})
+  {
+    SmartMet::Spine::HTTP::Request req;
+    req.setParameter("version", version);
+
+    SmartMet::Spine::WxmlFormatter fmt;
+    auto out = fmt.format(tab, names, req, config);
+
+    if (out.find("<location name=\"A &quot;B&quot; &amp; &lt;C>\" id=") == std::string::npos)
+      TEST_FAILED("The location name was not escaped in version " + version + ": " + out);
+
+    if (out.find("<param name=\"col0\" text=\"x&lt;y &amp; &quot;z&quot;\"/>") ==
+        std::string::npos)
+      TEST_FAILED("The parameter value was not escaped in version " + version + ": " + out);
+  }
+
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -222,6 +255,7 @@ class tests : public tframe::tests
     TEST(version2);
     TEST(empty);
     TEST(paging);
+    TEST(escaping);
   }
 };
 

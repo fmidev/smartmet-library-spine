@@ -26,6 +26,15 @@ namespace Spine
 
 namespace
 {
+// Escape the characters which are not allowed as such in XML content or attribute values
+std::string xmlescape(std::string value)
+{
+  boost::algorithm::replace_all(value, "&", "&amp;");
+  boost::algorithm::replace_all(value, "<", "&lt;");
+  boost::algorithm::replace_all(value, "\"", "&quot;");
+  return value;
+}
+
 std::set<std::string> parse_xml_attributes(const std::string& theStr)
 {
   try
@@ -113,7 +122,7 @@ std::string XmlFormatter::format_attributes(const Table& theTable,
     if (!missing)
       miss = "nan";
     else
-      miss = *missing;
+      miss = xmlescape(*missing);
 
     const Table::Indexes cols = theTable.columns();
     const Table::Indexes rows = theTable.rows();
@@ -129,8 +138,7 @@ std::string XmlFormatter::format_attributes(const Table& theTable,
       {
         out += ' ';
         const std::string& name = theNames[i];
-        std::string value = theTable.get(i, j);
-        boost::algorithm::replace_all(value, "\"", "&quot;");  // Escape possible quotes
+        std::string value = xmlescape(theTable.get(i, j));
         out += name;
         out += "=\"";
         out += (value.empty() ? miss : value);
@@ -171,7 +179,7 @@ std::string XmlFormatter::format_tags(const Table& theTable,
     if (!missing)
       miss = "nan";
     else
-      miss = *missing;
+      miss = xmlescape(*missing);
 
     const Table::Indexes cols = theTable.columns();
     const Table::Indexes rows = theTable.rows();
@@ -186,8 +194,7 @@ std::string XmlFormatter::format_tags(const Table& theTable,
       for (std::size_t i : cols)
       {
         const std::string& name = theNames[i];
-        std::string value = theTable.get(i, j);
-        boost::algorithm::replace_all(value, "\"", "&quot;");  // Escape possible quotes
+        std::string value = xmlescape(theTable.get(i, j));
         out += '<';
         out += name;
         out += '>';
@@ -231,7 +238,7 @@ std::string XmlFormatter::format_mixed(const Table& theTable,
     if (!missing)
       miss = "nan";
     else
-      miss = *missing;
+      miss = xmlescape(*missing);
 
     const Table::Indexes cols = theTable.columns();
     const Table::Indexes rows = theTable.rows();
@@ -257,8 +264,7 @@ std::string XmlFormatter::format_mixed(const Table& theTable,
         const std::string& name = theNames[i];
         if (atts.find(name) != atts.end())
         {
-          std::string value = theTable.get(i, j);
-          boost::algorithm::replace_all(value, "\"", "&quot;");  // Escape possible quotes
+          std::string value = xmlescape(theTable.get(i, j));
           out += ' ';
           out += name;
           out += "=\"";
@@ -273,8 +279,7 @@ std::string XmlFormatter::format_mixed(const Table& theTable,
         const std::string& name = theNames[i];
         if (atts.find(name) == atts.end())
         {
-          std::string value = theTable.get(i, j);
-          boost::algorithm::replace_all(value, "\"", "&quot;");  // Escape possible quotes
+          std::string value = xmlescape(theTable.get(i, j));
           out += '<';
           out += name;
           out += '>';

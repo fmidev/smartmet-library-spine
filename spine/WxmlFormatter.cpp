@@ -28,6 +28,15 @@ namespace Spine
 {
 namespace
 {
+// Escape the characters which are not allowed as such in XML content or attribute values
+std::string xmlescape(std::string value)
+{
+  boost::algorithm::replace_all(value, "&", "&amp;");
+  boost::algorithm::replace_all(value, "<", "&lt;");
+  boost::algorithm::replace_all(value, "\"", "&quot;");
+  return value;
+}
+
 // ----------------------------------------------------------------------
 /*!
  * \brief Test if string looks like a number or is -INF, INF or NaN.
@@ -107,7 +116,7 @@ void append_params_200(std::string& out,
         out += " value=\"";
       else
         out += " text=\"";
-      out += value;
+      out += xmlescape(value);
       out += "\"";
     }
     out += "/>\n";
@@ -204,20 +213,20 @@ std::string WxmlFormatter::format_100(const Table& theTable,
         current_geoid = theTable.get(col_geoid, j);
 
         out += "<location name=\"";
-        out += theTable.get(col_name, j);
+        out += xmlescape(theTable.get(col_name, j));
         out += "\" id=\"";
-        out += theTable.get(col_geoid, j);
+        out += xmlescape(theTable.get(col_geoid, j));
         out += "\" lon=\"";
-        out += theTable.get(col_longitude, j);
+        out += xmlescape(theTable.get(col_longitude, j));
         out += "\" lat=\"";
-        out += theTable.get(col_latitude, j);
+        out += xmlescape(theTable.get(col_latitude, j));
         out += "\">\n";
       }
 
       out += "<forecast time=\"";
-      out += theTable.get(col_xmltime, j);
+      out += xmlescape(theTable.get(col_xmltime, j));
       out += "\" day=\"";
-      out += theTable.get(col_weekday, j);
+      out += xmlescape(theTable.get(col_weekday, j));
       out += "\">\n";
 
       for (std::size_t i : wcols)
@@ -233,7 +242,7 @@ std::string WxmlFormatter::format_100(const Table& theTable,
             out += " value=\"";
           else
             out += " text=\"";
-          out += value;
+          out += xmlescape(value);
           out += "\"";
         }
         out += "/>\n";
@@ -329,13 +338,13 @@ std::string WxmlFormatter::format_200(const Table& theTable,
 
         current_geoid = theTable.get(col_geoid, j);
         out += "<location name=\"";
-        out += theTable.get(col_name, j);
+        out += xmlescape(theTable.get(col_name, j));
         out += "\" id=\"";
-        out += theTable.get(col_geoid, j);
+        out += xmlescape(theTable.get(col_geoid, j));
         out += "\" lon=\"";
-        out += theTable.get(col_longitude, j);
+        out += xmlescape(theTable.get(col_longitude, j));
         out += "\" lat=\"";
-        out += theTable.get(col_latitude, j);
+        out += xmlescape(theTable.get(col_latitude, j));
         out += "\">\n";
       }
       if (formatType == "observation")
@@ -347,14 +356,14 @@ std::string WxmlFormatter::format_200(const Table& theTable,
         out += "<forecast time=\"";
       }
 
-      out += theTable.get(col_xmltime, j);
+      out += xmlescape(theTable.get(col_xmltime, j));
       out += "\"";
 
       const auto& tstring = theTable.get(col_timestring, j);
       if (tstring != theTable.getMissingText() && !tstring.empty())
       {
         out += " timestring=\"";
-        out += tstring;
+        out += xmlescape(tstring);
         out += "\"";
       }
 

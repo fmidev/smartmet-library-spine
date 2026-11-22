@@ -187,6 +187,37 @@ void empty()
   TEST_PASSED();
 }
 
+void escaping()
+{
+  // The characters & and < are not allowed as such in XML
+  SmartMet::Spine::Table tab;
+  SmartMet::Spine::TableFormatter::Names names;
+  names.push_back("col0");
+  names.push_back("col1");
+
+  tab.set(0, 0, "a&b<c\"d");
+  tab.set(1, 0, "");
+
+  for (const std::string style : {"attributes", "tags", "mixed"})
+  {
+    SmartMet::Spine::HTTP::Request req;
+    req.setParameter("xmlstyle", style);
+    req.setParameter("attributes", "col0");
+    req.setParameter("missingtext", "<x>&");
+
+    SmartMet::Spine::XmlFormatter fmt;
+    auto out = fmt.format(tab, names, req, config);
+
+    if (out.find("a&amp;b&lt;c&quot;d") == std::string::npos)
+      TEST_FAILED("The value was not escaped with xmlstyle=" + style + ": " + out);
+
+    if (out.find("&lt;x>&amp;") == std::string::npos)
+      TEST_FAILED("The missing text was not escaped with xmlstyle=" + style + ": " + out);
+  }
+
+  TEST_PASSED();
+}
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -203,6 +234,7 @@ class tests : public tframe::tests
     TEST(mixedstyle);
     TEST(missingtext);
     TEST(empty);
+    TEST(escaping);
   }
 };
 
