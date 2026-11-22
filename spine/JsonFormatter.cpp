@@ -50,6 +50,58 @@ std::string escape_json(const std::string& s)
 
 // ----------------------------------------------------------------------
 /*!
+ * \brief Test if the string is a number according to the JSON grammar
+ *
+ * -?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?
+ *
+ * This excludes for example inf, 00100, +5, 5. and .5
+ */
+// ----------------------------------------------------------------------
+
+bool is_json_number(const std::string& theValue)
+{
+  const auto is_digit = [](char c) { return c >= '0' && c <= '9'; };
+  const auto n = theValue.size();
+  std::size_t pos = 0;
+
+  if (pos < n && theValue[pos] == '-')
+    ++pos;
+
+  // Integer part without leading zeros
+  if (pos >= n || !is_digit(theValue[pos]))
+    return false;
+  if (theValue[pos] == '0')
+    ++pos;
+  else
+    while (pos < n && is_digit(theValue[pos]))
+      ++pos;
+
+  // Optional fraction
+  if (pos < n && theValue[pos] == '.')
+  {
+    if (++pos >= n || !is_digit(theValue[pos]))
+      return false;
+    while (pos < n && is_digit(theValue[pos]))
+      ++pos;
+  }
+
+  // Optional exponent
+  if (pos < n && (theValue[pos] == 'e' || theValue[pos] == 'E'))
+  {
+    ++pos;
+    if (pos < n && (theValue[pos] == '+' || theValue[pos] == '-'))
+      ++pos;
+    if (pos >= n || !is_digit(theValue[pos]))
+      return false;
+    while (pos < n && is_digit(theValue[pos]))
+      ++pos;
+  }
+
+  return pos == n;
+}
+
+// ----------------------------------------------------------------------
+/*!
  * \brief Test if string looks like a number
  */
 // ----------------------------------------------------------------------
@@ -64,7 +116,7 @@ bool looks_number(const std::string& theValue)
     if (boost::spirit::qi::parse(begin, end, boost::spirit::qi::double_, result))
     {
       if (begin == end)
-        return true;
+        return is_json_number(theValue);
     }
     return false;
   }

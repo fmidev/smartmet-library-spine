@@ -16,6 +16,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <vector>
 
 template <typename T>
 std::string tostr(const T& theValue)
@@ -391,6 +392,33 @@ void not_enough_names_2()
   }
 }
 
+// Only values which are numbers in JSON too may be printed without quotes
+void invalid_numbers()
+{
+  SmartMet::Spine::Table tab;
+  SmartMet::Spine::TableFormatter::Names names = {"a", "b", "c", "d", "e", "f", "g", "h", "i"};
+  const std::vector<std::string> values = {
+      "00100", "inf", "NAN", "+5", "5.", ".5", "-1.5e3", "0", "-0.25E-2"};
+
+  for (std::size_t i = 0; i < values.size(); i++)
+    tab.set(i, 0, values[i]);
+
+  const char* res =
+      R"([{"a":"00100","b":"inf","c":"NAN","d":"+5","e":"5.","f":".5","g":-1.5e3,"h":0,"i":-0.25E-2}])";
+
+  SmartMet::Spine::HTTP::Request req;
+
+  SmartMet::Spine::JsonFormatter fmt;
+  auto out = fmt.format(tab, names, req, config);
+
+  if (out != res)
+    TEST_FAILED("Incorrect result:\n" + out + "\nexpected:\n" + res);
+
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -411,6 +439,7 @@ class tests : public tframe::tests
     TEST(no_names_1);
     TEST(no_names_2);
     TEST(not_enough_names_1);
+    TEST(invalid_numbers);
     // TEST(missingtext);
   }
 };
