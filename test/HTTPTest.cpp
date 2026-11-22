@@ -1812,6 +1812,24 @@ void parse_one_garbled_head()
   TEST_PASSED();
 }
 
+void base64_data_url_with_plus()
+{
+  // "Pj4+" is base64 for ">>>". The plus sign may be sent as such or percent-encoded.
+  for (const std::string payload : {"Pj4+", "Pj4%2B"})
+  {
+    auto parsed = SmartMet::Spine::HTTP::parseOneRequest("GET /x?img=data:text/plain;base64," +
+                                                         payload + " HTTP/1.1\r\n\r\n");
+    if (parsed.status != SmartMet::Spine::HTTP::ParsingStatus::COMPLETE)
+      TEST_FAILED("Failed to parse a request with base64 payload " + payload);
+
+    auto img = parsed.request->getParameter("img");
+    if (!img || *img != "data:,>>>")
+      TEST_FAILED("Incorrect result for base64 payload " + payload + ": " + (img ? *img : ""));
+  }
+
+  TEST_PASSED();
+}
+
 class tests : public tframe::tests
 {
   virtual const char* error_message_prefix() const { return "\n\t"; }
@@ -1880,6 +1898,7 @@ class tests : public tframe::tests
     TEST(parse_one_optional_whitespace);
     TEST(parse_one_urlencoded_post);
     TEST(parse_one_garbled_head);
+    TEST(base64_data_url_with_plus);
   }
 };
 }  // namespace HTTPTest

@@ -2359,6 +2359,7 @@ std::string urldecode(std::string const& url)
     std::string::size_type next = 0;
     std::string result;
     result.reserve(url.length());
+    bool is_base64 = false;
 
     // Special handling for data: urls
     if (url.substr(0, 5) == "data:")
@@ -2388,10 +2389,8 @@ std::string urldecode(std::string const& url)
           if (url.substr(pos - 8, 7) != ";base64")
             throw Fmi::Exception(BCP, "Incorrect data-url " + url);
 
-          std::string todecode = url.substr(pos);
-          std::string decoded = base64decode(todecode);
-          result.append(decoded);
-          return result;
+          // The payload may be percent-encoded too, it is base64 decoded after the loop below
+          is_base64 = true;
         }
       }
       // Non-base64 data is decoded as a normal URL after ,
@@ -2430,6 +2429,16 @@ std::string urldecode(std::string const& url)
     }
 
     result.append(url, pos, url.length());
+
+    if (is_base64)
+    {
+      // A plus sign of a query string has been changed to a space before we get here
+      std::string todecode = result.substr(6);  // skip "data:,"
+      boost::algorithm::replace_all(todecode, " ", "+");
+      result.resize(6);
+      result.append(base64decode(todecode));
+    }
+
     return result;
   }
   catch (...)
