@@ -45,6 +45,21 @@ std::string makeAccessLogFileName(const std::string& resource, const std::string
   }
 }
 
+// The API key may be a percent-decoded request parameter. Encode the characters which
+// would break the one line per request, space separated fields format of the log.
+std::string encodeApiKey(const std::string& apikey)
+{
+  std::string ret;
+  for (const unsigned char ch : apikey)
+  {
+    if (ch <= ' ' || ch == '"' || ch == '%' || ch == 0x7F)
+      ret += fmt::format("%{:02X}", static_cast<unsigned int>(ch));
+    else
+      ret += static_cast<char>(ch);
+  }
+  return ret;
+}
+
 std::unique_ptr<std::ofstream> makeAccessLogFile(const std::string& resource,
                                                  const std::string& accessLogDir)
 {
@@ -163,7 +178,7 @@ void AccessLogger::log(const LoggedRequest& theRequest)
                   theRequest.getAccessDuration().total_milliseconds(),
                   theRequest.getContentLength(),
                   theRequest.getETag(),
-                  theRequest.getApiKey());
+                  encodeApiKey(theRequest.getApiKey()));
 
     *itsFileHandle << msg;
   }
