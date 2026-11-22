@@ -2413,7 +2413,8 @@ std::string urldecode(std::string const& url)
           char hex[3] = {url[next + 1], url[next + 2], '\0'};
           char* end_ptr = nullptr;
           char res = static_cast<char>(std::strtol(hex, &end_ptr, 16));
-          if (*end_ptr != 0)
+          // strtol would accept leading white space and a sign
+          if (*end_ptr != 0 || std::isxdigit(static_cast<unsigned char>(hex[0])) == 0)
           {
             result += "%";
             pos = next + 1;

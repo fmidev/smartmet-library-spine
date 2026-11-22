@@ -1830,6 +1830,22 @@ void base64_data_url_with_plus()
   TEST_PASSED();
 }
 
+void urldecode_invalid_hex()
+{
+  // strtol accepts leading white space and a sign, percent-encoding does not
+  for (const std::string url : {"50% 5 off", "%-1", "%+f", "%zz", "%4", "%"})
+  {
+    auto result = SmartMet::Spine::HTTP::urldecode(url);
+    if (result != url)
+      TEST_FAILED("urldecode should not have altered '" + url + "'");
+  }
+
+  if (SmartMet::Spine::HTTP::urldecode("%41%2fb%2F") != "A/b/")
+    TEST_FAILED("urldecode failed to decode '%41%2fb%2F'");
+
+  TEST_PASSED();
+}
+
 class tests : public tframe::tests
 {
   virtual const char* error_message_prefix() const { return "\n\t"; }
@@ -1899,6 +1915,7 @@ class tests : public tframe::tests
     TEST(parse_one_urlencoded_post);
     TEST(parse_one_garbled_head);
     TEST(base64_data_url_with_plus);
+    TEST(urldecode_invalid_hex);
   }
 };
 }  // namespace HTTPTest
