@@ -90,3 +90,24 @@ BOOST_AUTO_TEST_CASE(test_multi_language_string_3)
   BOOST_CHECK_EQUAL(std::string("foobar"), ml_string->get("eng"));
   BOOST_CHECK_EQUAL(std::string("foobar"), ml_string->get());
 }
+
+BOOST_AUTO_TEST_CASE(test_multi_language_string_4)
+{
+  using libconfig::Setting;
+  using namespace SmartMet::Spine;
+
+  BOOST_TEST_MESSAGE("+ [Parse from configuration: string, default language not in lower case]");
+
+  std::shared_ptr<libconfig::Config> config(new libconfig::Config);
+  auto& root = config->getRoot();
+  auto& ml_root = root.add("test", Setting::TypeString);
+  ml_root = "An example";
+
+  MultiLanguageStringP ml_string;
+  BOOST_REQUIRE_NO_THROW(ml_string = MultiLanguageString::create("ENG", ml_root));
+  BOOST_CHECK_EQUAL(ml_string->get_content().size(), 1U);
+  // Without the lower case key get() would recurse until the stack overflows
+  BOOST_REQUIRE_EQUAL(ml_string->get_content().count("eng"), 1U);
+  BOOST_CHECK_EQUAL(ml_string->get("eng"), std::string("An example"));
+  BOOST_CHECK_EQUAL(ml_string->get("fin"), std::string("An example"));
+}

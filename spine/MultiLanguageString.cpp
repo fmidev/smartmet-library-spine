@@ -45,7 +45,8 @@ MultiLanguageString::MultiLanguageString(const std::string& default_language,
     if (setting.getType() == libconfig::Setting::TypeString)
     {
       const std::string value = setting;
-      const std::string& name = default_language;
+      // Note: the constructor argument, which shadows the member, is not in lower case
+      const std::string& name = this->default_language;
       data[name] = value;
     }
     else if (setting.getType() == libconfig::Setting::TypeGroup)
