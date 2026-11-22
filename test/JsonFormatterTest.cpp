@@ -419,6 +419,36 @@ void invalid_numbers()
 
 // ----------------------------------------------------------------------
 
+// Column names and attribute values are escaped when used as keys
+void escaping_keys()
+{
+  SmartMet::Spine::Table tab;
+  SmartMet::Spine::TableFormatter::Names names = {"name", "a\"b"};
+
+  tab.set(0, 0, "Foo \"Bar\"");
+  tab.set(1, 0, "1");
+
+  SmartMet::Spine::HTTP::Request req;
+  SmartMet::Spine::JsonFormatter fmt;
+
+  const char* res = R"([{"name":"Foo \u0022Bar\u0022","a\u0022b":1}])";
+  auto out = fmt.format(tab, names, req, config);
+
+  if (out != res)
+    TEST_FAILED("Incorrect result:\n" + out + "\nexpected:\n" + res);
+
+  const char* res2 = R"({"Foo \u0022Bar\u0022":[{"a\u0022b":1}]})";
+  req.setParameter("attributes", "name");
+  out = fmt.format(tab, names, req, config);
+
+  if (out != res2)
+    TEST_FAILED("Incorrect result with attributes:\n" + out + "\nexpected:\n" + res2);
+
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -440,6 +470,7 @@ class tests : public tframe::tests
     TEST(no_names_2);
     TEST(not_enough_names_1);
     TEST(invalid_numbers);
+    TEST(escaping_keys);
     // TEST(missingtext);
   }
 };

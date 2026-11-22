@@ -213,9 +213,7 @@ std::string format_rows(const Table& theTable,
         out += ',';
 
       const std::string& name = theNames[i];
-      out += '"';
-      out += name;
-      out += '"';
+      out += escape_json(name);
 
       out += ':';
 
@@ -307,9 +305,8 @@ std::string format_recursively(const Table& theTable,
         if (att++ > 0)
           out += ',';
         Table::Indexes rows = rows_with_value(theTable, nam, theRows, v);
-        out += '"';
-        out += v;
-        out += "\":";
+        out += escape_json(v);
+        out += ':';
         out += format_recursively(theTable, theNames, theReq, theCols, rows, theAttributes);
       }
       out += '}';
