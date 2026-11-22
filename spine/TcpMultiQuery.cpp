@@ -239,5 +239,6 @@ void TcpMultiQuery::Query::report_error(std::string desc, boost::system::error_c
 {
   error_desc = std::move(desc);
   error_code = error;
+  finished = true;  // otherwise execute() would report the error as a timeout
   client.report_request_complete();
 }

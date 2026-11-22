@@ -350,6 +350,35 @@ int two_requests_one_times_out()
   TEST_PASSED();
 }
 
+int connection_refused()
+{
+  // Find a port nobody listens on: bind an ephemeral port and close it again
+  unsigned short closed_port = 0;
+  {
+    a::io_context context;
+    tcp::acceptor acceptor(context, tcp::endpoint(a::ip::make_address("127.0.0.1"), 0));
+    closed_port = acceptor.local_endpoint().port();
+  }
+
+  SmartMet::Spine::TcpMultiQuery test(5);
+  test.add_query("foo", "127.0.0.1", std::to_string(closed_port), "foo");
+  test.execute();
+
+  const auto result = test["foo"];
+  if (result.error_code != boost::system::errc::connection_refused)
+  {
+    TEST_FAILED("Query was expected to fail with connection_refused, got: " +
+                result.error_code.message());
+  }
+
+  if (result.error_desc != "Failed to connect")
+  {
+    TEST_FAILED("Error description 'Failed to connect' expected, got '" + result.error_desc + "'");
+  }
+
+  TEST_PASSED();
+}
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -366,6 +395,7 @@ class tests : public tframe::tests
     TEST(several_requests);
     TEST(slow_server_read);
     TEST(two_requests_one_times_out);
+    TEST(connection_refused);
   }
 };
 };  // namespace TcpMultiQueryTest
