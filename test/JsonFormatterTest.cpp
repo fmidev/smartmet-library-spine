@@ -152,8 +152,9 @@ void twoattributes()
   tab.set(3, 3, "ilta");
 
   const char* res =
-      "{\"Helsinki\":{\"aamu\":[{\"col0\":00,\"col1\":10}],\"ilta\":[{\"col0\":02,\"col1\":12}]},"
-      "\"Tampere\":{\"aamu\":[{\"col0\":01,\"col1\":11}],\"ilta\":[{\"col0\":03,\"col1\":13}]}}";
+      "{\"Helsinki\":{\"aamu\":[{\"col0\":\"00\",\"col1\":10}],"
+      "\"ilta\":[{\"col0\":\"02\",\"col1\":12}]},"
+      "\"Tampere\":{\"aamu\":[{\"col0\":\"01\",\"col1\":11}],\"ilta\":[{\"col0\":\"03\",\"col1\":13}]}}";
 
   SmartMet::Spine::HTTP::Request req;
   req.setParameter("attributes", "col2,col3");
@@ -190,8 +191,9 @@ void twoattributes_names_from_table()
   tab.set(3, 3, "ilta");
 
   const char* res =
-      "{\"Helsinki\":{\"aamu\":[{\"col0\":00,\"col1\":10}],\"ilta\":[{\"col0\":02,\"col1\":12}]},"
-      "\"Tampere\":{\"aamu\":[{\"col0\":01,\"col1\":11}],\"ilta\":[{\"col0\":03,\"col1\":13}]}}";
+      "{\"Helsinki\":{\"aamu\":[{\"col0\":\"00\",\"col1\":10}],"
+      "\"ilta\":[{\"col0\":\"02\",\"col1\":12}]},"
+      "\"Tampere\":{\"aamu\":[{\"col0\":\"01\",\"col1\":11}],\"ilta\":[{\"col0\":\"03\",\"col1\":13}]}}";
 
   SmartMet::Spine::HTTP::Request req;
   req.setParameter("attributes", "col2,col3");
