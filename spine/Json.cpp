@@ -406,8 +406,10 @@ bool is_reference(const Json::Value& value)
           boost::algorithm::starts_with(value.asString(), "json:"));
 }
 
-// Store the value to the dot separated path, creating the missing objects along the path
-void store_value(Json::Value& theJson, const std::string& path, const Json::Value& value)
+// Store the value to the dot separated path, creating the missing objects along the path.
+// Returns true if a non-empty object or array was replaced, in which case pointers to the
+// objects inside it are no longer valid.
+bool store_value(Json::Value& theJson, const std::string& path, const Json::Value& value)
 {
   namespace ba = boost::algorithm;
 
@@ -418,7 +420,7 @@ void store_value(Json::Value& theJson, const std::string& path, const Json::Valu
 
   if (path_components.size() == 1)
   {
-    (*json)[path] = value;
+    json = &(*json)[path];
   }
   else
   {
@@ -428,14 +430,17 @@ void store_value(Json::Value& theJson, const std::string& path, const Json::Valu
         (*json)[component] = Json::objectValue;
       json = &(*json)[component];
     }
-    (*json) = value;
   }
+
+  const bool replaced_container = ((json->isObject() || json->isArray()) && !json->empty());
+  (*json) = value;
+  return replaced_container;
 }
 
 void replaceFromJsonMap(Json::Value& theJson,
                         const std::map<std::string, Json::Value>& theParams,
                         const std::string& /* thePrefix */,
-                        const QidMap& theQids,
+                        QidMap theQids,
                         bool theCaseIsInsensitive,
                         bool replaceReferences)
 {
@@ -486,7 +491,10 @@ void replaceFromJsonMap(Json::Value& theJson,
 
       // Now store the object following the remaining path.
 
-      store_value(*json, path, value);
+      // The qid pointers must be collected again if the objects may have been destroyed
+
+      if (store_value(*json, path, value))
+        theQids = collect_qids(theJson, theCaseIsInsensitive);
     }
   }
   catch (...)

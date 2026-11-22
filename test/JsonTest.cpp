@@ -12,6 +12,7 @@
 #include <json/json.h>
 #include <regression/tframe.h>
 #include <iostream>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -287,6 +288,30 @@ void replaceReferences()
   TEST_PASSED();
 }
 
+void expand_replaced_qid()
+{
+  // A parameter may replace the part of the JSON which contains the object another
+  // parameter refers to with a qid. The latter must not be written to the destroyed object.
+  Json::Value json;
+  Json::Reader reader;
+  if (!reader.parse(R"({"views":[{"qid":"v1","layers":[{"qid":"zz","a":1}]}]})", json))
+    TEST_FAILED("Failed to parse the test JSON");
+
+  std::map<std::string, Json::Value> params;
+  params["views"] = 1;
+  params["zz.foo"] = 2;
+  SmartMet::Spine::JSON::expand(json, params, "", false);
+
+  Json::Value expected;
+  if (!reader.parse(R"({"views":1,"zz":{"foo":2}})", expected))
+    TEST_FAILED("Failed to parse the expected JSON");
+
+  if (json != expected)
+    TEST_FAILED("Incorrect result: " + json.toStyledString());
+
+  TEST_PASSED();
+}
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -301,6 +326,7 @@ class tests : public tframe::tests
     TEST(jsoncpp);
     TEST(expand);
     TEST(replaceReferences);
+    TEST(expand_replaced_qid);
   }
 };
 
