@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <result>
-<row What="activerequests" Target="<builtin>" Authentication="no" Public="no" Unique="yes" Description="Get active request info"/>
-<row What="cachestats" Target="<builtin>" Authentication="no" Public="no" Unique="yes" Description="Request cache stats"/>
-<row What="changelog" Target="<builtin>" Authentication="no" Public="no" Unique="yes" Description="Recent changelog entries of the loaded packages (days=N, default 30)"/>
-<row What="engineinfo" Target="<builtin>" Authentication="no" Public="no" Unique="yes" Description="Request engine info"/>
-<row What="getlogging" Target="<builtin>" Authentication="no" Public="no" Unique="yes" Description="Get logging status"/>
-<row What="lastrequests" Target="<builtin>" Authentication="no" Public="no" Unique="yes" Description="Get last requests"/>
-<row What="list" Target="<builtin>" Authentication="no" Public="yes" Unique="yes" Description="List all admin requests"/>
-<row What="mallocstats" Target="<builtin>" Authentication="no" Public="no" Unique="yes" Description="Allocator stats (jemalloc / mimalloc). Optional `opts` query parameter is passed verbatim to jemalloc's malloc_stats_print (default &quot;J&quot; = JSON output)"/>
-<row What="packages" Target="<builtin>" Authentication="no" Public="no" Unique="yes" Description="Versions of the loaded packages (all=1 lists all libraries)"/>
-<row What="plugininfo" Target="<builtin>" Authentication="no" Public="no" Unique="yes" Description="Request plugin info"/>
-<row What="serviceinfo" Target="<builtin>" Authentication="no" Public="yes" Unique="yes" Description="Get info about available services"/>
-<row What="servicestats" Target="<builtin>" Authentication="no" Public="no" Unique="yes" Description="Request service stats"/>
-<row What="setlogging" Target="<builtin>" Authentication="yes" Public="no" Unique="no" Description="Set logging status"/>
-<row What="settimeout" Target="<builtin>" Authentication="yes" Public="no" Unique="no" Description="Set the request time limit of a URI in seconds until the plugin is reinitialized (uri=/name&timeout=seconds, 0 = unlimited)"/>
+<row What="activerequests" Target="&lt;builtin>" Authentication="no" Public="no" Unique="yes" Description="Get active request info"/>
+<row What="cachestats" Target="&lt;builtin>" Authentication="no" Public="no" Unique="yes" Description="Request cache stats"/>
+<row What="changelog" Target="&lt;builtin>" Authentication="no" Public="no" Unique="yes" Description="Recent changelog entries of the loaded packages (days=N, default 30)"/>
+<row What="engineinfo" Target="&lt;builtin>" Authentication="no" Public="no" Unique="yes" Description="Request engine info"/>
+<row What="getlogging" Target="&lt;builtin>" Authentication="no" Public="no" Unique="yes" Description="Get logging status"/>
+<row What="lastrequests" Target="&lt;builtin>" Authentication="no" Public="no" Unique="yes" Description="Get last requests"/>
+<row What="list" Target="&lt;builtin>" Authentication="no" Public="yes" Unique="yes" Description="List all admin requests"/>
+<row What="mallocstats" Target="&lt;builtin>" Authentication="no" Public="no" Unique="yes" Description="Allocator stats (jemalloc / mimalloc). Optional `opts` query parameter is passed verbatim to jemalloc's malloc_stats_print (default &quot;J&quot; = JSON output)"/>
+<row What="packages" Target="&lt;builtin>" Authentication="no" Public="no" Unique="yes" Description="Versions of the loaded packages (all=1 lists all libraries)"/>
+<row What="plugininfo" Target="&lt;builtin>" Authentication="no" Public="no" Unique="yes" Description="Request plugin info"/>
+<row What="serviceinfo" Target="&lt;builtin>" Authentication="no" Public="yes" Unique="yes" Description="Get info about available services"/>
+<row What="servicestats" Target="&lt;builtin>" Authentication="no" Public="no" Unique="yes" Description="Request service stats"/>
+<row What="setlogging" Target="&lt;builtin>" Authentication="yes" Public="no" Unique="no" Description="Set logging status"/>
+<row What="settimeout" Target="&lt;builtin>" Authentication="yes" Public="no" Unique="no" Description="Set the request time limit of a URI in seconds until the plugin is reinitialized (uri=/name&timeout=seconds, 0 = unlimited)"/>
 <row What="testFail" Target="Test plugin" Authentication="no" Public="yes" Unique="no" Description="Failing bool admin handler"/>
 <row What="testFail" Target="Test engine" Authentication="no" Public="yes" Unique="no" Description="Failing bool engine admin request"/>
 <row What="testOK" Target="Test plugin" Authentication="no" Public="yes" Unique="no" Description="Failing OK admin handler"/>
 <row What="testOK" Target="Test engine" Authentication="yes" Public="no" Unique="no" Description="Test engine admin handler with authentication"/>
 <row What="testTable" Target="Test engine" Authentication="no" Public="yes" Unique="yes" Description="Test engine admin table handler"/>
-<row What="waitforready" Target="<builtin>" Authentication="no" Public="no" Unique="yes" Description="Wait until initialization is done (parameters timeout in seconds, default 60)"/>
+<row What="waitforready" Target="&lt;builtin>" Authentication="no" Public="no" Unique="yes" Description="Wait until initialization is done (parameters timeout in seconds, default 60)"/>
 </result>
