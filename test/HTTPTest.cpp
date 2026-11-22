@@ -1884,6 +1884,37 @@ void tostring_encodes_parameter_names()
   TEST_PASSED();
 }
 
+void response_unknown_status_code()
+{
+  // A status code not known to the server is changed to 502 Bad Gateway
+  try
+  {
+    auto res = SmartMet::Spine::HTTP::parseResponse(
+        "HTTP/1.1 206 Partial Content\r\nContent-Length: 0\r\n\r\n");
+
+    if (std::get<0>(res) != SmartMet::Spine::HTTP::ParsingStatus::COMPLETE)
+      TEST_FAILED("Failed to parse a response with status code 206");
+
+    if (std::get<1>(res)->getStatus() != SmartMet::Spine::HTTP::Status::bad_gateway)
+      TEST_FAILED("Expected status 502 for a response with an unknown status code");
+
+    auto full = SmartMet::Spine::HTTP::parseResponseFull(
+        "HTTP/1.1 206 Partial Content\r\nContent-Length: 0\r\n\r\n");
+
+    if (full.first != SmartMet::Spine::HTTP::ParsingStatus::COMPLETE)
+      TEST_FAILED("Failed to fully parse a response with status code 206");
+
+    if (full.second->getStatus() != SmartMet::Spine::HTTP::Status::bad_gateway)
+      TEST_FAILED("Expected status 502 for a fully parsed response with an unknown status code");
+  }
+  catch (...)
+  {
+    TEST_FAILED("Parsing a response with an unknown status code threw an exception");
+  }
+
+  TEST_PASSED();
+}
+
 class tests : public tframe::tests
 {
   virtual const char* error_message_prefix() const { return "\n\t"; }
@@ -1956,6 +1987,7 @@ class tests : public tframe::tests
     TEST(urldecode_invalid_hex);
     TEST(stock_reply_length_required);
     TEST(tostring_encodes_parameter_names);
+    TEST(response_unknown_status_code);
   }
 };
 }  // namespace HTTPTest

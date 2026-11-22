@@ -1994,7 +1994,7 @@ std::tuple<ParsingStatus, std::unique_ptr<Response>, std::string::const_iterator
         responseStatus =
             stringToStatusCode(std::to_string(static_cast<unsigned long long>(target.code)));
       }
-      catch (std::runtime_error&)
+      catch (...)
       {
         // Unrecognized status code
         // Lets not crash here, default to 502 Bad Gateway
@@ -2063,7 +2063,7 @@ std::pair<ParsingStatus, std::unique_ptr<Response>> parseResponseFull(
         responseStatus =
             stringToStatusCode(std::to_string(static_cast<unsigned long long>(target.code)));
       }
-      catch (std::runtime_error&)
+      catch (...)
       {
         // Unrecognized status code
         // Default to 502 Bad Gateway
