@@ -107,6 +107,33 @@ BOOST_AUTO_TEST_CASE(test_coordinate_transformation_2)
   BOOST_CHECK_SMALL(6655201.5978 - p2.Y(), 0.001);
 }
 
+BOOST_AUTO_TEST_CASE(test_register_wkt)
+{
+  BOOST_TEST_MESSAGE("+ [Coordinate system registry class] registering WKT (swap coordinates)");
+
+  const std::string wkt =
+      R"(GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]],)"
+      R"(PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433],AUTHORITY["EPSG","4326"]])";
+
+  CRSRegistry registry;
+  registry.register_wkt("WGS84", wkt, std::optional<std::string>(), true);
+  registry.register_epsg("UTM-ZONE-35", 4037);
+
+  // The swapCoord setting must be stored like register_epsg and register_proj4 do
+  bool swap_coord = false;
+  BOOST_CHECK(registry.get_attribute("WGS84", "swapCoord", &swap_coord));
+  BOOST_CHECK(swap_coord);
+
+  // Same results as for EPSG:4326 registered with swapped coordinates above
+  std::shared_ptr<CRSRegistry::Transformation> conv;
+  BOOST_REQUIRE_NO_THROW(conv = registry.create_transformation("WGS84", "UTM-ZONE-35"));
+  NFmiPoint p1(60.0, 24.0), p2;
+  BOOST_REQUIRE_NO_THROW(p2 = conv->transform(p1));
+
+  BOOST_CHECK_SMALL(332705.1789 - p2.X(), 0.001);
+  BOOST_CHECK_SMALL(6655205.4836 - p2.Y(), 0.001);
+}
+
 BOOST_AUTO_TEST_CASE(test_finding_coordinates_using_regex)
 {
   BOOST_TEST_MESSAGE("+ [Finding CRS using REGEX]");

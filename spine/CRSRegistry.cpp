@@ -184,18 +184,18 @@ void CRSRegistry::register_wkt(const std::string& name,
 
       if (*str == 0)
       {
+        entry.cs->SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
+
+        entry.attrib_map["swapCoord"] = swap_coord;
+
+        entry.swap_coord = swap_coord;
+
         crs_map.insert(std::make_pair(nm, entry));
         return;
       }
     }
 
-    entry.cs->SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
-
-    entry.attrib_map["swapCoord"] = swap_coord;
-
-    entry.swap_coord = swap_coord;
-
-    throw Fmi::Exception(BCP, "Failed to parse PROJ.4 definition '" + wkt_def + "'!")
+    throw Fmi::Exception(BCP, "Failed to parse WKT definition '" + wkt_def + "'!")
         .addParameter("GDAL error", CPLGetLastErrorMsg());
   }
   catch (...)
