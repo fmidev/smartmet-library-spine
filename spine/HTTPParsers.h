@@ -112,11 +112,13 @@ struct RequestParser : qi::grammar<Iterator, RawRequest()>
 
     resource = +(graph - '?');
 
-    key = *qi::lit("&") >> +(char_ - char_("=& "));
+    // The name may be empty ("?=x"), such parameters are discarded later
+    key = *qi::lit("&") >> *(char_ - char_("=& "));
 
     value = *(char_ - char_("& ")) >> *qi::lit("&");
 
-    parameter_pair = key >> -qi::lit('=') >> value;
+    // The predicate guarantees progress now that all the parts may be empty
+    parameter_pair = &(char_ - ' ') >> key >> -qi::lit('=') >> value;
 
     params = *parameter_pair >> qi::omit[*spirit::ascii::blank];
 
@@ -178,11 +180,13 @@ struct RequestHeadParser : qi::grammar<Iterator, RawRequestHead()>
 
     resource = +(graph - '?');
 
-    key = *qi::lit("&") >> +(char_ - char_("=& "));
+    // The name may be empty ("?=x"), such parameters are discarded later
+    key = *qi::lit("&") >> *(char_ - char_("=& "));
 
     value = *(char_ - char_("& ")) >> *qi::lit("&");
 
-    parameter_pair = key >> -qi::lit('=') >> value;
+    // The predicate guarantees progress now that all the parts may be empty
+    parameter_pair = &(char_ - ' ') >> key >> -qi::lit('=') >> value;
 
     params = *parameter_pair >> qi::omit[*spirit::ascii::blank];
 

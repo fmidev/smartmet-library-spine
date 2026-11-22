@@ -1953,6 +1953,26 @@ void parse_one_urlencoded_post_names()
   TEST_PASSED();
 }
 
+void parse_one_empty_parameter_name()
+{
+  // A parameter with an empty name is ignored, it does not make the request invalid
+  for (const std::string query : {"a=1&=2&b=3", "=2&a=1&b=3", "a=1&b=3&=", "a=1&&b=3&"})
+  {
+    auto parsed =
+        SmartMet::Spine::HTTP::parseOneRequest("GET /x?" + query + " HTTP/1.1\r\n\r\n");
+
+    if (parsed.status != SmartMet::Spine::HTTP::ParsingStatus::COMPLETE)
+      TEST_FAILED("Failed to parse query string '" + query + "'");
+
+    auto a = parsed.request->getParameter("a");
+    auto b = parsed.request->getParameter("b");
+    if (!a || *a != "1" || !b || *b != "3" || parsed.request->getParameterCount() != 2)
+      TEST_FAILED("Incorrect parameters for query string '" + query + "'");
+  }
+
+  TEST_PASSED();
+}
+
 class tests : public tframe::tests
 {
   virtual const char* error_message_prefix() const { return "\n\t"; }
@@ -2027,6 +2047,7 @@ class tests : public tframe::tests
     TEST(tostring_encodes_parameter_names);
     TEST(response_unknown_status_code);
     TEST(parse_one_urlencoded_post_names);
+    TEST(parse_one_empty_parameter_name);
   }
 };
 }  // namespace HTTPTest
