@@ -423,7 +423,16 @@ void HandlerView::handleWithLogging(Reactor& theReactor,
 
   const auto cpuDuration = cpuDurationBetween(cpu_before, cpu_after);
 
-  auto apikey = FmiApiKey::getFmiApiKey(theRequest);
+  // Reading the key throws if the parameter is repeated. The request has been handled by
+  // now and must be logged regardless.
+  std::optional<std::string> apikey;
+  try
+  {
+    apikey = FmiApiKey::getFmiApiKey(theRequest);
+  }
+  catch (...)
+  {
+  }
   const std::string apikeyStr = (apikey ? *apikey : "-");
 
   // The server hands HEAD requests to the handlers as GET requests, and
