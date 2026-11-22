@@ -1,4 +1,5 @@
 #include "ConfigBase.h"
+#include "Options.h"
 #include <boost/test/included/unit_test.hpp>
 #include <macgyver/Exception.h>
 #include <sys/stat.h>
@@ -494,4 +495,48 @@ BOOST_AUTO_TEST_CASE(get_size_settings)
   BOOST_CHECK_EQUAL(5000000000UL, value);
 
   BOOST_CHECK_THROW(config.get_mandatory_config_param<std::size_t>("negative"), Fmi::Exception);
+}
+
+// A configuration file given without a directory part must not turn the relative
+// paths in it into paths in the root directory
+BOOST_AUTO_TEST_CASE(test_relative_paths_without_config_directory)
+{
+  using namespace SmartMet::Spine;
+
+  BOOST_TEST_MESSAGE("+ [ConfigBase] Relative paths when the configuration file is in the cwd");
+
+  const std::string fn = "ConfigBaseTest-relative-paths.conf";
+  mkfile(fn,
+         "path = \"a/b\";\n"
+         "paths = [\"a/b\", \"/c/d\"];\n"
+         "encryption:\n{\n"
+         " certificatefile = \"cert.pem\";\n"
+         " privatekeyfile = \"key.pem\";\n"
+         " passwordfile = \"password.txt\";\n"
+         "};\n");
+
+  try
+  {
+    ConfigBase cfg(fn, "Test");
+    BOOST_CHECK_EQUAL(cfg.get_mandatory_path("path"), "a/b");
+
+    const auto paths = cfg.get_mandatory_path_array("paths");
+    BOOST_REQUIRE_EQUAL(paths.size(), 2U);
+    BOOST_CHECK_EQUAL(paths[0], "a/b");
+    BOOST_CHECK_EQUAL(paths[1], "/c/d");
+
+    Options options;
+    options.configfile = fn;
+    options.parseConfig();
+    BOOST_CHECK_EQUAL(options.encryptionCertificateFile, "cert.pem");
+    BOOST_CHECK_EQUAL(options.encryptionPrivateKeyFile, "key.pem");
+    BOOST_CHECK_EQUAL(options.encryptionPasswordFile, "password.txt");
+  }
+  catch (...)
+  {
+    unlink(fn.c_str());
+    throw;
+  }
+
+  unlink(fn.c_str());
 }

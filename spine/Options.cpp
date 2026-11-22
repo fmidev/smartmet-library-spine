@@ -337,15 +337,18 @@ void Options::parseConfig()
       lookupHostSetting(itsConfig, encryptionEnabled, "encryption.enabled");
       lookupHostSetting(itsConfig, encryptionCertificateFile, "encryption.certificatefile");
 
-      if (!encryptionCertificateFile.empty() && encryptionCertificateFile[0] != '/')
+      // The path is empty if the configuration file was given without a directory, the
+      // relative paths must then be left as they are instead of prepending a "/"
+
+      if (!encryptionCertificateFile.empty() && encryptionCertificateFile[0] != '/' && !p.empty())
         encryptionCertificateFile = p.string() + "/" + encryptionCertificateFile;
 
       lookupHostSetting(itsConfig, encryptionPrivateKeyFile, "encryption.privatekeyfile");
-      if (!encryptionPrivateKeyFile.empty() && encryptionPrivateKeyFile[0] != '/')
+      if (!encryptionPrivateKeyFile.empty() && encryptionPrivateKeyFile[0] != '/' && !p.empty())
         encryptionPrivateKeyFile = p.string() + "/" + encryptionPrivateKeyFile;
 
       lookupHostSetting(itsConfig, encryptionPasswordFile, "encryption.passwordfile");
-      if (!encryptionPasswordFile.empty() && encryptionPasswordFile[0] != '/')
+      if (!encryptionPasswordFile.empty() && encryptionPasswordFile[0] != '/' && !p.empty())
         encryptionPasswordFile = p.string() + "/" + encryptionPasswordFile;
 
       lookupHostSetting(itsConfig, encryptionPassword, "encryption.password");

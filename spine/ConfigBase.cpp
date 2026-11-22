@@ -605,11 +605,13 @@ std::vector<std::string> ConfigBase::get_mandatory_path_array(const std::string&
       throw Fmi::Exception(BCP, "Failed to read array of strings from variable " + theName);
 
     std::filesystem::path p(file_name);
+    const auto prefix = p.parent_path().string();
 
     for (auto& path : paths)
     {
-      if (!path.empty() && path[0] != '/')
-        path = p.parent_path().string() + "/" + path;
+      // prevent "f.conf" from being expanded to "/f.conf"
+      if (!path.empty() && path[0] != '/' && !prefix.empty())
+        path = prefix + "/" + path;
     }
     return paths;
   }
