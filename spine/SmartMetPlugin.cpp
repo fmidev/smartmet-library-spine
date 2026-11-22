@@ -135,7 +135,16 @@ void SmartMetPlugin::callRequestHandler(SmartMet::Spine::Reactor &theReactor,
 #endif
 
     requestCounter++;
-    requestHandler(theReactor, theRequest, theResponse);
+    try
+    {
+      requestHandler(theReactor, theRequest, theResponse);
+    }
+    catch (...)
+    {
+      // A failed request is completed too, otherwise shutdownPlugin() waits for it forever
+      responseCounter++;
+      throw;
+    }
     responseCounter++;
   }
   catch (...)
