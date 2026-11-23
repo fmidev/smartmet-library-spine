@@ -11,6 +11,7 @@
 #include "TableFormatterOptions.h"
 #include "XmlFormatter.h"
 #include <regression/tframe.h>
+#include <libconfig.h++>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -218,6 +219,33 @@ void escaping()
   TEST_PASSED();
 }
 
+void configdefaults()
+{
+  // A configuration without xml.tag and wxml settings must give the same defaults as the
+  // default constructor, the tag used to be empty: <>...</>
+  libconfig::Config cfg;
+  SmartMet::Spine::TableFormatterOptions opt(cfg);
+
+  if (opt.xmlTag() != config.xmlTag())
+    TEST_FAILED("Incorrect default xml tag: '" + opt.xmlTag() + "'");
+  if (opt.wxmlSchema() != config.wxmlSchema())
+    TEST_FAILED("Incorrect default wxml schema: '" + opt.wxmlSchema() + "'");
+
+  SmartMet::Spine::Table tab;
+  SmartMet::Spine::TableFormatter::Names names;
+  SmartMet::Spine::HTTP::Request req;
+
+  SmartMet::Spine::XmlFormatter fmt;
+  auto out = fmt.format(tab, names, req, opt);
+
+  const char* res = "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<result>\n</result>\n";
+
+  if (out != res)
+    TEST_FAILED("Incorrect result: " + out + "\nExpected:\n" + res);
+
+  TEST_PASSED();
+}
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -235,6 +263,7 @@ class tests : public tframe::tests
     TEST(missingtext);
     TEST(empty);
     TEST(escaping);
+    TEST(configdefaults);
   }
 };
 

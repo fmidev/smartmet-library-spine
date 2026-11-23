@@ -42,7 +42,10 @@ TableFormatterOptions::TableFormatterOptions()
 // ----------------------------------------------------------------------
 
 TableFormatterOptions::TableFormatterOptions(const libconfig::Config& theConfig)
-    : itsDefaultWxmlVersion(default_wxml_version), itsDefaultWxmlTimeString(default_wxml_timestring)
+    : itsDefaultWxmlVersion(default_wxml_version),
+      itsDefaultWxmlTimeString(default_wxml_timestring),
+      itsWxmlSchema(default_wxml_schema),
+      itsDefaultXmlTag(default_xml_tag)
 {
   try
   {
