@@ -171,6 +171,10 @@ std::string WxmlFormatter::format_100(const Table& theTable,
     std::copy(cols.begin(), cols.end(), std::back_inserter(wcols));
     // TODO(mheiskan): Why not just do wcols = cols ???
 
+    if (wcols.size() < 8)
+      throw Fmi::Exception(BCP, "The wxml format requires at least 8 columns")
+          .addParameter("columns", std::to_string(wcols.size()));
+
     std::size_t col_latitude = wcols.back();
     wcols.pop_back();
     std::size_t col_longitude = wcols.back();
@@ -305,6 +309,10 @@ std::string WxmlFormatter::format_200(const Table& theTable,
     std::vector<std::size_t> wcols;
     std::copy(cols.begin(), cols.end(), std::back_inserter(wcols));
     // TODO(mheiskan): Why not just do wcols = cols???
+
+    if (wcols.size() < 8)
+      throw Fmi::Exception(BCP, "The wxml format requires at least 8 columns")
+          .addParameter("columns", std::to_string(wcols.size()));
 
     std::size_t col_latitude = wcols.back();
     wcols.pop_back();

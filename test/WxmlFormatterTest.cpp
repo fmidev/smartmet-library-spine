@@ -10,6 +10,7 @@
 #include "TableFormatter.h"
 #include "TableFormatterOptions.h"
 #include "WxmlFormatter.h"
+#include <macgyver/Exception.h>
 #include <regression/tframe.h>
 #include <iostream>
 #include <sstream>
@@ -240,6 +241,38 @@ void escaping()
 
 // ----------------------------------------------------------------------
 
+void toofewcolumns()
+{
+  // The last 8 columns are required. Fewer columns used to read and pop from an empty vector.
+  SmartMet::Spine::Table tab;
+  SmartMet::Spine::TableFormatter::Names names = {"col0", "col1"};
+  tab.set(0, 0, "a");
+  tab.set(1, 0, "b");
+
+  for (const std::string version : {"1.00", "2.00"})
+  {
+    SmartMet::Spine::HTTP::Request req;
+    req.setParameter("version", version);
+
+    SmartMet::Spine::WxmlFormatter fmt;
+    try
+    {
+      auto out = fmt.format(tab, names, req, config);
+      TEST_FAILED("Should throw for a table with 2 columns in version " + version + ": " + out);
+    }
+    catch (const Fmi::Exception& e)
+    {
+      std::string msg = e.getFirstException()->what();
+      if (msg.find("at least 8 columns") == std::string::npos)
+        TEST_FAILED("Incorrect error message in version " + version + ": " + msg);
+    }
+  }
+
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -256,6 +289,7 @@ class tests : public tframe::tests
     TEST(empty);
     TEST(paging);
     TEST(escaping);
+    TEST(toofewcolumns);
   }
 };
 
