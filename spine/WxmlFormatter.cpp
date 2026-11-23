@@ -96,6 +96,18 @@ std::string latest_origintime(const Table& theTable,
   return origintime;
 }
 
+// The parameter columns must have names
+void check_names(const TableFormatter::Names& theNames, const std::vector<std::size_t>& wcols)
+{
+  if (wcols.empty())
+    return;
+  const auto maxcol = *std::max_element(wcols.begin(), wcols.end());
+  if (theNames.size() <= maxcol)
+    throw Fmi::Exception(BCP,
+                         "Table has " + std::to_string(maxcol + 1) + " parameter columns, but only " +
+                             std::to_string(theNames.size()) + " column names are provided");
+}
+
 // Append the wxml 2.00 param elements of a row
 void append_params_200(std::string& out,
                        const Table& theTable,
@@ -190,6 +202,7 @@ std::string WxmlFormatter::format_100(const Table& theTable,
     wcols.pop_back();
     std::size_t col_origintime = wcols.back();
     wcols.pop_back();
+    check_names(theNames, wcols);
 
     // Establish latest origintime
     std::string origintime;
@@ -329,6 +342,7 @@ std::string WxmlFormatter::format_200(const Table& theTable,
     wcols.pop_back();
     std::size_t col_origintime = wcols.back();
     wcols.pop_back();
+    check_names(theNames, wcols);
     // Establish latest origintime
     std::string origintime = latest_origintime(theTable, col_origintime, rows);
     out += "<meta>\n";

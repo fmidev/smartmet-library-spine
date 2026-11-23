@@ -8,6 +8,7 @@
 #include "HTTP.h"
 #include "SerialFormatter.h"
 #include "Table.h"
+#include <macgyver/Exception.h>
 #include "TableFormatter.h"
 #include "TableFormatterOptions.h"
 #include <regression/tframe.h>
@@ -167,6 +168,34 @@ void empty()
  */
 // ----------------------------------------------------------------------
 
+void toofewnames()
+{
+  // There must be a name for every column, the formatter used to read past the names
+  SmartMet::Spine::Table tab;
+  SmartMet::Spine::TableFormatter::Names names = {"col0"};
+  tab.set(0, 0, "a");
+  tab.set(1, 0, "b");
+  tab.set(2, 0, "c");
+  SmartMet::Spine::HTTP::Request req;
+
+  SmartMet::Spine::SerialFormatter fmt;
+  try
+  {
+    auto out = fmt.format(tab, names, req, config);
+    TEST_FAILED("Should throw when there are fewer names than columns: " + out);
+  }
+  catch (const std::exception& e)
+  {
+    std::string msg = e.what();
+    if (const auto* ex = dynamic_cast<const Fmi::Exception*>(&e))
+      msg = ex->getFirstException()->what();
+    if (msg.find("column names are provided") == std::string::npos)
+      TEST_FAILED("Incorrect error message: " + msg);
+  }
+
+  TEST_PASSED();
+}
+
 class tests : public tframe::tests
 {
   virtual const char* error_message_prefix() const { return "\n\t"; }
@@ -176,6 +205,7 @@ class tests : public tframe::tests
     TEST(oneattribute);
     TEST(twoattributes);
     TEST(empty);
+    TEST(toofewnames);
     // TEST(missingtext);
   }
 };

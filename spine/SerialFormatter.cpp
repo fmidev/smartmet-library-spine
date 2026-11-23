@@ -129,7 +129,7 @@ std::string SerialFormatter::format_plain(const Table& theTable,
 
     std::string miss = missing_text(theReq);
 
-    const auto& names = theTable.getNames(theNames, false);
+    const auto& names = theTable.getNames(theNames, true);
 
     out += "a:";
     appendNumber(out, theRows.size());

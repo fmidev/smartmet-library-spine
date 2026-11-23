@@ -273,6 +273,38 @@ void toofewcolumns()
 
 // ----------------------------------------------------------------------
 
+void toofewnames()
+{
+  // There must be a name for every column, the formatter used to read past the names
+  SmartMet::Spine::Table tab;
+  SmartMet::Spine::TableFormatter::Names names = {"col0"};
+  // Two parameter columns followed by the 8 fixed ones
+  for (int i = 0; i < 10; i++)
+    tab.set(i, 0, "a");
+  for (const std::string version : {"1.00", "2.00"})
+  {
+    SmartMet::Spine::HTTP::Request req;
+    req.setParameter("version", version);
+
+    SmartMet::Spine::WxmlFormatter fmt;
+    try
+    {
+      auto out = fmt.format(tab, names, req, config);
+      TEST_FAILED("Should throw when there are fewer names than columns: " + out);
+    }
+    catch (const std::exception& e)
+    {
+      std::string msg = e.what();
+      if (const auto* ex = dynamic_cast<const Fmi::Exception*>(&e))
+        msg = ex->getFirstException()->what();
+      if (msg.find("column names are provided") == std::string::npos)
+        TEST_FAILED("Incorrect error message: " + msg);
+    }
+  }
+
+  TEST_PASSED();
+}
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -290,6 +322,7 @@ class tests : public tframe::tests
     TEST(paging);
     TEST(escaping);
     TEST(toofewcolumns);
+    TEST(toofewnames);
   }
 };
 

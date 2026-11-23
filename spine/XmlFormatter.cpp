@@ -71,7 +71,7 @@ std::string XmlFormatter::format(const Table& theTable,
     std::string style;
     auto givenstyle = theReq.getParameter("xmlstyle");
 
-    const auto& names = theTable.getNames(theNames, false);
+    const auto& names = theTable.getNames(theNames, true);
 
     if (!givenstyle)
       style = "attributes";
