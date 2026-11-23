@@ -1915,6 +1915,38 @@ void response_unknown_status_code()
   TEST_PASSED();
 }
 
+void empty_header_value()
+{
+  // A header with an empty value is valid, and the server writes such headers itself
+  SmartMet::Spine::HTTP::Response response;
+  response.setStatus(SmartMet::Spine::HTTP::Status::ok);
+  response.setHeader("X-Test", "");
+  response.setHeader("X-Other", "value");
+
+  auto res = SmartMet::Spine::HTTP::parseResponse(response.toString());
+  if (std::get<0>(res) != SmartMet::Spine::HTTP::ParsingStatus::COMPLETE)
+    TEST_FAILED("Failed to parse a response with an empty header value");
+  auto value = std::get<1>(res)->getHeader("X-Test");
+  if (!value || !value->empty())
+    TEST_FAILED("Expected an empty value for header X-Test of the response");
+  value = std::get<1>(res)->getHeader("X-Other");
+  if (!value || *value != "value")
+    TEST_FAILED("Expected 'value' for header X-Other of the response");
+
+  auto parsed = SmartMet::Spine::HTTP::parseOneRequest(
+      "GET /x HTTP/1.1\r\nX-Test: \r\nX-Other: value\r\n\r\n");
+  if (parsed.status != SmartMet::Spine::HTTP::ParsingStatus::COMPLETE)
+    TEST_FAILED("Failed to parse a request with an empty header value");
+  value = parsed.request->getHeader("X-Test");
+  if (!value || !value->empty())
+    TEST_FAILED("Expected an empty value for header X-Test of the request");
+  value = parsed.request->getHeader("X-Other");
+  if (!value || *value != "value")
+    TEST_FAILED("Expected 'value' for header X-Other of the request");
+
+  TEST_PASSED();
+}
+
 void parse_one_urlencoded_post_names()
 {
   // Parameter names of a form encoded body are decoded like those of a query string
@@ -2048,6 +2080,7 @@ class tests : public tframe::tests
     TEST(response_unknown_status_code);
     TEST(parse_one_urlencoded_post_names);
     TEST(parse_one_empty_parameter_name);
+    TEST(empty_header_value);
   }
 };
 }  // namespace HTTPTest

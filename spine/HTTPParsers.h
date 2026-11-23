@@ -124,7 +124,7 @@ struct RequestParser : qi::grammar<Iterator, RawRequest()>
 
     version = qi::lit("HTTP/") >> qi::uint_ >> '.' >> qi::uint_ >> "\r\n";
 
-    headers = *(+(qi::print - ':') >> ": " >> +(qi::char_ - qi::eol) >> "\r\n");
+    headers = *(+(qi::print - ':') >> ": " >> *(qi::char_ - qi::eol) >> "\r\n");
 
     body = *char_;
 
@@ -232,7 +232,7 @@ struct ResponseParser : qi::grammar<Iterator, RawResponse()>
 
     reason = +((qi::char_ - qi::eol)) >> +qi::eol;
 
-    headers = *(+(qi::print - ':') >> ": " >> +(qi::char_ - qi::eol) >> "\r\n");
+    headers = *(+(qi::print - ':') >> ": " >> *(qi::char_ - qi::eol) >> "\r\n");
 
     response = version >> code >> reason >> headers >> "\r\n";
 
