@@ -113,3 +113,26 @@ BOOST_AUTO_TEST_CASE(test_default_language_case)
   BOOST_REQUIRE_EQUAL(int(v1.size()), 1);
   BOOST_CHECK_EQUAL(std::string("Yksi"), v1.at(0));
 }
+
+// A plain array gives the strings of the default language
+BOOST_AUTO_TEST_CASE(test_plain_array)
+{
+  std::shared_ptr<libconfig::Config> config(new libconfig::Config);
+  auto& root = config->getRoot();
+  auto& numbers = root.add("numbers", Setting::TypeArray);
+  numbers.add(Setting::TypeString) = "One";
+  numbers.add(Setting::TypeString) = "Two";
+
+  MultiLanguageStringArray::Ptr ml_array;
+  BOOST_REQUIRE_NO_THROW(ml_array = MultiLanguageStringArray::create("eng", numbers));
+
+  std::vector<std::string> v1;
+  BOOST_REQUIRE_NO_THROW(v1 = ml_array->get());
+  BOOST_REQUIRE_EQUAL(int(v1.size()), 2);
+  BOOST_CHECK_EQUAL(std::string("One"), v1.at(0));
+  BOOST_CHECK_EQUAL(std::string("Two"), v1.at(1));
+
+  BOOST_REQUIRE_NO_THROW(v1 = ml_array->get("fin"));
+  BOOST_REQUIRE_EQUAL(int(v1.size()), 2);
+  BOOST_CHECK_EQUAL(std::string("One"), v1.at(0));
+}

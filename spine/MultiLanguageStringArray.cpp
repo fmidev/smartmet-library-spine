@@ -93,6 +93,20 @@ void MultiLanguageStringArray::parse_content(libconfig::Setting& setting)
   int size = -1;
   bool found_default = false;
 
+  // A plain array gives the strings for the default language
+  if (setting.getType() == libconfig::Setting::TypeArray)
+  {
+    std::vector<std::string> value;
+    const int num_strings = setting.getLength();
+    for (int j = 0; j < num_strings; j++)
+    {
+      const std::string v = setting[j];
+      value.push_back(v);
+    }
+    data[this->default_language] = value;
+    return;
+  }
+
   if (setting.getType() != libconfig::Setting::TypeGroup)
   {
     std::ostringstream msg;
