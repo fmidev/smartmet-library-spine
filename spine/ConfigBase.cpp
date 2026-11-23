@@ -533,7 +533,10 @@ std::size_t ConfigBase::get_setting_value<std::size_t>(const libconfig::Setting&
 {
   try
   {
-    // libconfig API does not support std::size_t explicitly, hence fetch via int
+    // libconfig API does not support std::size_t explicitly, hence fetch via int.
+    // Values which do not fit into an int are written as 64-bit integers (5000000000L).
+    if (setting.getType() == libconfig::Setting::TypeInt64)
+      return Fmi::numeric_cast<std::size_t>(static_cast<long>(static_cast<long long>(setting)));
     return Fmi::numeric_cast<std::size_t>(static_cast<int>(setting));
   }
   catch (...)

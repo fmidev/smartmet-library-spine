@@ -466,3 +466,23 @@ BOOST_AUTO_TEST_CASE(test_recursive_include)
     throw;
   }
 }
+
+BOOST_AUTO_TEST_CASE(get_size_settings)
+{
+  BOOST_TEST_MESSAGE("+ [ConfigBase] Testing std::size_t settings, also 64-bit ones");
+
+  // Values above 2^31 can be written only as 64-bit integers (5000000000L)
+  std::shared_ptr<libconfig::Config> raw_config(new libconfig::Config);
+  raw_config->readString("small = 123;\nlarge = 5000000000L;\nnegative = -1;\n");
+
+  SmartMet::Spine::ConfigBase config(raw_config, "Test configuration");
+
+  std::size_t value = 0;
+  BOOST_REQUIRE_NO_THROW(value = config.get_mandatory_config_param<std::size_t>("small"));
+  BOOST_CHECK_EQUAL(123UL, value);
+
+  BOOST_REQUIRE_NO_THROW(value = config.get_mandatory_config_param<std::size_t>("large"));
+  BOOST_CHECK_EQUAL(5000000000UL, value);
+
+  BOOST_CHECK_THROW(config.get_mandatory_config_param<std::size_t>("negative"), Fmi::Exception);
+}
