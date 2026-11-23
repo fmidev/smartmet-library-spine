@@ -541,7 +541,7 @@ bool isFormUrlEncodedContent(const HeaderMap& theHeaders)
   if (contentTypeIt == theHeaders.end())
     return false;
 
-  static const boost::regex formHeaderRegex("application/x-www-form-urlencoded(;.*)?",
+  static const boost::regex formHeaderRegex("application/x-www-form-urlencoded[ \\t]*(;.*)?",
                                             boost::regex::icase);
   return boost::regex_match(contentTypeIt->second, formHeaderRegex);
 }

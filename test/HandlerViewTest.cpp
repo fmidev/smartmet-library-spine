@@ -30,6 +30,15 @@ void ok_handler(Reactor& /* theReactor */,
   theResponse.setStatus(HTTP::Status::ok);
 }
 
+// Only one Reactor can be used in a process: shutdown is a global state
+Reactor& test_reactor()
+{
+  static Options options;
+  options.quiet = true;
+  static Reactor reactor(options);
+  return reactor;
+}
+
 // Handle the request with logging enabled and return the number of logged requests
 std::size_t count_logged_requests(Reactor& reactor, const std::string& request_line)
 {
@@ -59,13 +68,41 @@ std::size_t count_logged_requests(Reactor& reactor, const std::string& request_l
 
 BOOST_AUTO_TEST_CASE(requests_are_logged)
 {
-  Options options;
-  options.quiet = true;
-  Reactor reactor(options);
+  Reactor& reactor = test_reactor();
 
   BOOST_CHECK_EQUAL(count_logged_requests(reactor, "GET /test?fmi-apikey=a"), 1U);
 
   // A repeated API key makes reading the key fail, but the request has been served by then
   // and must be logged too
   BOOST_CHECK_EQUAL(count_logged_requests(reactor, "GET /test?fmi-apikey=a&fmi-apikey=b"), 1U);
+}
+
+// Optional whitespace is allowed before the parameters of a media type (RFC 9110)
+BOOST_AUTO_TEST_CASE(post_content_type_with_whitespace)
+{
+  Reactor& reactor = test_reactor();
+
+  const auto dir = std::filesystem::temp_directory_path() /
+                   ("smartmet-spine-handlerviewtest-" + std::to_string(getpid()));
+  std::filesystem::remove_all(dir);
+  {
+    HandlerView view(
+        ok_handler, nullptr, nullptr, "/test", false, false, {"application/json"}, dir.string(), {});
+
+    for (const std::string type : {"application/json; charset=utf-8",
+                                   "application/json ; charset=utf-8",
+                                   "application/x-www-form-urlencoded ; charset=UTF-8"})
+    {
+      auto parsed = HTTP::parseOneRequest("POST /test HTTP/1.1\r\nContent-Type: " + type +
+                                          "\r\nContent-Length: 2\r\n\r\n{}");
+      BOOST_REQUIRE(parsed.status == HTTP::ParsingStatus::COMPLETE);
+
+      HTTP::Response response;
+      view.handle(reactor, *parsed.request, response);
+      BOOST_CHECK_MESSAGE(response.getStatus() == HTTP::Status::ok,
+                          "Content-Type '" << type << "' gave status "
+                                           << static_cast<int>(response.getStatus()));
+    }
+  }
+  std::filesystem::remove_all(dir);
 }

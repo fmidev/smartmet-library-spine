@@ -1947,6 +1947,26 @@ void empty_header_value()
   TEST_PASSED();
 }
 
+void form_content_type_with_whitespace()
+{
+  // Optional whitespace is allowed before the parameters of a media type
+  auto parsed = SmartMet::Spine::HTTP::parseOneRequest(
+      "POST /x HTTP/1.1\r\n"
+      "Content-Type: application/x-www-form-urlencoded ; charset=UTF-8\r\n"
+      "Content-Length: 3\r\n"
+      "\r\n"
+      "a=1");
+
+  if (parsed.status != SmartMet::Spine::HTTP::ParsingStatus::COMPLETE)
+    TEST_FAILED("Failed to parse a form encoded POST request");
+
+  auto value = parsed.request->getParameter("a");
+  if (!value || *value != "1")
+    TEST_FAILED("The body was not parsed when Content-Type has whitespace before ';'");
+
+  TEST_PASSED();
+}
+
 void parse_one_urlencoded_post_names()
 {
   // Parameter names of a form encoded body are decoded like those of a query string
@@ -2081,6 +2101,7 @@ class tests : public tframe::tests
     TEST(parse_one_urlencoded_post_names);
     TEST(parse_one_empty_parameter_name);
     TEST(empty_header_value);
+    TEST(form_content_type_with_whitespace);
   }
 };
 }  // namespace HTTPTest

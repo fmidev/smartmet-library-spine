@@ -364,6 +364,8 @@ bool HandlerView::rejectPostContentType(const HTTP::Request& theRequest,
   const std::size_t sep = content_type.find(';');
   if (sep != std::string::npos)
     content_type = content_type.substr(0, sep);
+  // Optional whitespace is allowed around the media type
+  boost::algorithm::trim(content_type);
 
   if (checkPostContentType
      && itsSupportedPostContents.find(content_type) == itsSupportedPostContents.end())
