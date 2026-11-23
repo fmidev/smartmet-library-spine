@@ -135,6 +135,25 @@ namespace Spine
 
 namespace
 {
+// Make the value relative to the file the setting was read from
+bool fixPathSetting(const libconfig::Setting& theSetting, std::string& theValue)
+{
+  if (theValue.empty())
+    return false;
+
+  if (theValue[0] == '/')
+    return true;
+
+  std::filesystem::path p{theSetting.getSourceFile()};
+  auto prefix = p.parent_path().string();
+
+  // prevent "f.conf" from being expanded to "/f.conf"
+  if (!prefix.empty())
+    theValue = prefix + "/" + theValue;
+
+  return true;
+}
+
 bool fixPathSetting(const libconfig::Config& theConfig,
                     std::string& theValue,
                     const std::string& theVariable)
@@ -145,14 +164,7 @@ bool fixPathSetting(const libconfig::Config& theConfig,
   if (theValue[0] == '/')
     return true;
 
-  std::filesystem::path p{theConfig.lookup(theVariable).getSourceFile()};
-  auto prefix = p.parent_path().string();
-
-  // prevent "f.conf" from being expanded to "/f.conf"
-  if (!prefix.empty())
-    theValue = prefix + "/" + theValue;
-
-  return true;
+  return fixPathSetting(theConfig.lookup(theVariable), theValue);
 }
 // Value of a variable from the configuration or the environment
 std::string variable_value(const libconfig::Config& theConfig,
@@ -245,8 +257,10 @@ bool lookupConfigSetting(const libconfig::Config& theConfig,
 {
   std::string configvar = theVariable + ".configfile";
 
+  // The value may come from a host specific override, and is then relative to its file.
+  // There may be no setting of the same name outside the overrides.
   if (lookupHostSetting(theConfig, theValue, configvar))
-    return fixPathSetting(theConfig, theValue, configvar);
+    return fixPathSetting(*find_host_setting(theConfig, configvar), theValue);
 
   // Then try finding variable.configpath and then host specific
   // configuration files from there

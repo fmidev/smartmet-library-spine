@@ -293,3 +293,32 @@ BOOST_AUTO_TEST_CASE(expansion_of_nested_setting_with_same_name)
   BOOST_REQUIRE(cfg.lookupValue("database.smartmet_test_host", value));
   BOOST_CHECK_EQUAL("db1", value);
 }
+
+BOOST_AUTO_TEST_CASE(lookup_config_setting_override_only)
+{
+  using namespace SmartMet::Spine;
+
+  BOOST_TEST_MESSAGE("+ [ConfigTools] Testing lookupConfigSetting with a host override only");
+
+  // The configfile setting exists only as a host specific override
+  const std::string hostname = boost::asio::ip::host_name();
+  const auto dir = std::filesystem::temp_directory_path() /
+                   ("smartmet-spine-configtoolstest-" + std::to_string(getpid()));
+  std::filesystem::create_directories(dir);
+  const auto file = dir / "main.conf";
+  {
+    std::ofstream out(file);
+    out << "overrides:\n(\n  {\n    name = [\"" << hostname
+        << "\"];\n    engines: { geo: { configfile = \"geo.conf\"; }; };\n  }\n);\n";
+  }
+
+  libconfig::Config cfg;
+  cfg.readFile(file.c_str());
+  std::filesystem::remove_all(dir);
+
+  std::string value;
+  bool found = false;
+  BOOST_REQUIRE_NO_THROW(found = lookupConfigSetting(cfg, value, "engines.geo"));
+  BOOST_CHECK(found);
+  BOOST_CHECK_EQUAL(value, (dir / "geo.conf").string());
+}
