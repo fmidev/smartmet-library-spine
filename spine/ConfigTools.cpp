@@ -317,7 +317,9 @@ void expandVariables(libconfig::Config& theConfig, libconfig::Setting& theSettin
     {
       // Copypast from grid-files ConfigurationFile::parseValue
       std::string val = theSetting;
-      std::string varname = (theSetting.getName() != nullptr ? theSetting.getName() : "");
+      // The full path is needed to recognize a reference to the setting itself: a nested
+      // setting may refer to a top level setting of the same name
+      std::string varname = theSetting.getPath();
       val = expand_string_variables(theConfig, varname, val);
       theSetting = val;  // Replace original value with expanded value
 

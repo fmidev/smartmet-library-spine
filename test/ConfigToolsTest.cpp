@@ -6,8 +6,11 @@
 #include <macgyver/DebugTools.h>
 #include <macgyver/Exception.h>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
+#include <unistd.h>
 
 using namespace boost::unit_test;
 
@@ -268,4 +271,25 @@ BOOST_AUTO_TEST_CASE(config_hash_all_types)
 
   // Hash must be stable
   BOOST_CHECK_EQUAL(hash, config_hash(cfg));
+}
+
+BOOST_AUTO_TEST_CASE(expansion_of_nested_setting_with_same_name)
+{
+  using namespace SmartMet;
+  using libconfig::Setting;
+
+  BOOST_TEST_MESSAGE("+ [ConfigTools] Testing variable expansion to a top level setting of the same name");
+
+  // A nested setting may refer to a top level setting which has the same name
+  libconfig::Config cfg;
+  auto& root = cfg.getRoot();
+  root.add("smartmet_test_host", Setting::TypeString) = "db1";
+  auto& database = root.add("database", Setting::TypeGroup);
+  database.add("smartmet_test_host", Setting::TypeString) = "$(smartmet_test_host)";
+
+  BOOST_REQUIRE_NO_THROW(SHOW_EXCEPTIONS(Spine::expandVariables(cfg)));
+
+  std::string value;
+  BOOST_REQUIRE(cfg.lookupValue("database.smartmet_test_host", value));
+  BOOST_CHECK_EQUAL("db1", value);
 }
