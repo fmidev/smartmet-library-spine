@@ -88,3 +88,28 @@ BOOST_AUTO_TEST_CASE(test_multi_language_string_array_1)
   // Not equal size: should throw an exception
   BOOST_CHECK_THROW(MultiLanguageStringArray::create("eng", ml_root), Fmi::Exception);
 }
+
+// The language names are case insensitive, also the default language
+BOOST_AUTO_TEST_CASE(test_default_language_case)
+{
+  std::shared_ptr<libconfig::Config> config(new libconfig::Config);
+  auto& root = config->getRoot();
+  auto& ml_root = root.add("test", Setting::TypeGroup);
+
+  auto& m_eng = ml_root.add("eng", Setting::TypeArray);
+  m_eng.add(Setting::TypeString) = "One";
+  auto& m_fin = ml_root.add("fin", Setting::TypeArray);
+  m_fin.add(Setting::TypeString) = "Yksi";
+
+  MultiLanguageStringArray::Ptr ml_array;
+  BOOST_REQUIRE_NO_THROW(ml_array = MultiLanguageStringArray::create("ENG", ml_root));
+
+  std::vector<std::string> v1;
+  BOOST_REQUIRE_NO_THROW(v1 = ml_array->get("foo"));
+  BOOST_REQUIRE_EQUAL(int(v1.size()), 1);
+  BOOST_CHECK_EQUAL(std::string("One"), v1.at(0));
+
+  BOOST_REQUIRE_NO_THROW(v1 = ml_array->get("FIN"));
+  BOOST_REQUIRE_EQUAL(int(v1.size()), 1);
+  BOOST_CHECK_EQUAL(std::string("Yksi"), v1.at(0));
+}

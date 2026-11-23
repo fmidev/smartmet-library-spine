@@ -43,7 +43,7 @@ In this case it is assumed that strings are provided for the default language.
 MultiLanguageStringArray::MultiLanguageStringArray(std::string default_language,
                                                    libconfig::Setting& setting)
 
-    : default_language(std::move(default_language))
+    : default_language(Fmi::ascii_tolower_copy(default_language))
 {
   try
   {
