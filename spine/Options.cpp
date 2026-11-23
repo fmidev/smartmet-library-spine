@@ -208,8 +208,8 @@ bool Options::parseOptions(int argc, char* argv[])
 
     // clang-format off
     desc.add_options()("help,h", msghelp)("version,V", msgversion)(
-        "adminthreads,N", po::value(&adminthreads_str), msgadminthreads)(
-        "maxadminrequeuesize,Q", po::value(&adminpool.maxrequeuesize)->default_value(adminpool.maxrequeuesize), msgadminrequeue)(
+        "adminthreads", po::value(&adminthreads_str), msgadminthreads)(
+        "maxadminrequeuesize", po::value(&adminpool.maxrequeuesize)->default_value(adminpool.maxrequeuesize), msgadminrequeue)(
         "slowthreads,N", po::value(&slowthreads_str), msgslowthreads)(
         "maxslowrequeuesize,Q", po::value(&slowpool.maxrequeuesize)->default_value(slowpool.maxrequeuesize), msgslowrequeue)(
         "fastthreads,n", po::value(&fastthreads_str), msgfastthreads)(
