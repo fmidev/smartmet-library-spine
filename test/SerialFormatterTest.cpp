@@ -196,6 +196,36 @@ void toofewnames()
   TEST_PASSED();
 }
 
+void tablenames_with_attributes()
+{
+  // The names stored in the table are used with attributes too, as without them
+  SmartMet::Spine::Table tab;
+  tab.setNames({"col0", "col1"});
+  tab.set(0, 0, "Helsinki");
+  tab.set(1, 0, "1");
+  tab.set(0, 1, "Tampere");
+  tab.set(1, 1, "2");
+
+  SmartMet::Spine::TableFormatter::Names names = {"col0", "col1"};
+  SmartMet::Spine::HTTP::Request req;
+  req.setParameter("attributes", "col0");
+
+  SmartMet::Spine::SerialFormatter fmt;
+  try
+  {
+    const auto expected = fmt.format(tab, names, req, config);
+    const auto out = fmt.format(tab, {}, req, config);
+    if (out != expected)
+      TEST_FAILED("Incorrect result:\n" + out + "\nexpected:\n" + expected);
+  }
+  catch (const std::exception& e)
+  {
+    TEST_FAILED(std::string("Names stored in the table were not used: ") + e.what());
+  }
+
+  TEST_PASSED();
+}
+
 class tests : public tframe::tests
 {
   virtual const char* error_message_prefix() const { return "\n\t"; }
@@ -206,6 +236,7 @@ class tests : public tframe::tests
     TEST(twoattributes);
     TEST(empty);
     TEST(toofewnames);
+    TEST(tablenames_with_attributes);
     // TEST(missingtext);
   }
 };

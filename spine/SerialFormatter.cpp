@@ -332,7 +332,8 @@ std::string SerialFormatter::format(const Table& theTable,
     if (atts.empty())
       return format_plain(theTable, theNames, theReq, cols, rows);
 
-    return format_attributes(theTable, theNames, theReq, cols, rows, atts);
+    // Use the names stored in the table if none are given, like format_plain does
+    return format_attributes(theTable, theTable.getNames(theNames, true), theReq, cols, rows, atts);
   }
   catch (...)
   {
