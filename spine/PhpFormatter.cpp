@@ -54,6 +54,22 @@ unsigned int find_name(const std::string& theName, const TableFormatter::Names& 
  * \brief Convert a comma separated string into a list of strings
  */
 // ----------------------------------------------------------------------
+/*!
+ * \brief Append a string escaped for a double quoted PHP string
+ */
+// ----------------------------------------------------------------------
+
+void append_escaped(std::string& out, const std::string& str)
+{
+  for (char ch : str)
+  {
+    if (ch == '"' || ch == '\\' || ch == '$')
+      out += '\\';
+    out += ch;
+  }
+}
+
+// ----------------------------------------------------------------------
 
 std::list<std::string> parse_attributes(const std::string& theStr)
 {
@@ -147,9 +163,9 @@ std::string format_plain(const Table& theTable,
         const std::string& name = theNames[i];
         std::string value = theTable.get(i, j);
         out += '"';
-        out += name;
+        append_escaped(out, name);
         out += "\" => \"";
-        out += (value.empty() ? miss : value);
+        append_escaped(out, value.empty() ? miss : value);
         out += "\"";
       }
       out += "\n)";
@@ -192,9 +208,9 @@ std::string format_rows(const Table& theTable,
       const std::string& name = theNames[i];
       std::string value = theTable.get(i, j);
       out += '"';
-      out += name;
+      append_escaped(out, name);
       out += "\" => \"";
-      out += (value.empty() ? miss : value);
+      append_escaped(out, value.empty() ? miss : value);
       out += "\"";
     }
   }
@@ -256,7 +272,7 @@ std::string format_attributes(const Table& theTable,
 
         Table::Indexes rows = rows_with_value(theTable, nam, theRows, value);
         out += '"';
-        out += value;
+        append_escaped(out, value);
         out += "\" => ";
         if (theAttributes.empty())
           out += "array(\n";

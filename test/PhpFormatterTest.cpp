@@ -10,6 +10,7 @@
 #include "Table.h"
 #include "TableFormatter.h"
 #include "TableFormatterOptions.h"
+#include <boost/algorithm/string/replace.hpp>
 #include <regression/tframe.h>
 #include <iostream>
 #include <sstream>
@@ -274,6 +275,52 @@ void empty()
  */
 // ----------------------------------------------------------------------
 
+void escaping()
+{
+  // Double quotes, backslashes and dollar signs are special in a double quoted PHP string
+  SmartMet::Spine::Table tab;
+  SmartMet::Spine::TableFormatter::Names names = {"na\"me", "col1"};
+  tab.set(0, 0, "a\"b$c\\d");
+  tab.set(1, 0, "");
+  tab.set(0, 1, "plain");
+  tab.set(1, 1, "x");
+
+  {
+    const char* res =
+        "array(\narray(\n\"na\\\"me\" => \"a\\\"b\\$c\\\\d\",\n\"col1\" => \"${m}\\\"\"\n),\n"
+        "array(\n\"na\\\"me\" => \"plain\",\n\"col1\" => \"x\"\n));\n";
+    std::string expected = res;
+    boost::algorithm::replace_all(expected, "${m}", "\\${m}");
+
+    SmartMet::Spine::HTTP::Request req;
+    req.setParameter("missingtext", "${m}\"");
+
+    SmartMet::Spine::PhpFormatter fmt;
+    auto out = fmt.format(tab, names, req, config);
+
+    if (out != expected)
+      TEST_FAILED("Incorrect result: " + out + "\nexpected: " + expected);
+  }
+
+  {
+    // The attribute values are array keys
+    const char* res =
+        "array(\n\"a\\\"b\\$c\\\\d\" => array(\n\"col1\" => \"nan\"),\n"
+        "\"plain\" => array(\n\"col1\" => \"x\"));\n";
+
+    SmartMet::Spine::HTTP::Request req;
+    req.setParameter("attributes", "na\"me");
+
+    SmartMet::Spine::PhpFormatter fmt;
+    auto out = fmt.format(tab, names, req, config);
+
+    if (out != res)
+      TEST_FAILED("Incorrect result with attributes: " + out + "\nexpected: " + res);
+  }
+
+  TEST_PASSED();
+}
+
 class tests : public tframe::tests
 {
   virtual const char* error_message_prefix() const { return "\n\t"; }
@@ -286,6 +333,7 @@ class tests : public tframe::tests
     TEST(twoattributes);
     TEST(twoattributes_names_from_table);
     TEST(empty);
+    TEST(escaping);
     // TEST(missingtext);
   }
 };
