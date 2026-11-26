@@ -472,6 +472,23 @@ BOOST_AUTO_TEST_CASE(test_parsing_relative_time_3)
   BOOST_CHECK_EQUAL(dt.total_seconds(), 64 * 60);
 }
 
+BOOST_AUTO_TEST_CASE(test_parsing_relative_time_large_offset)
+{
+  using namespace SmartMet::Spine;
+
+  BOOST_TEST_MESSAGE(
+      "+ [string2ptime()] Testing parsing relative time: offsets which do not fit into an int");
+
+  Fmi::DateTime t_ref = Fmi::date_time::time_from_string("2012-10-29 17:20:19");
+  Fmi::DateTime t1;
+
+  BOOST_REQUIRE_NO_THROW(t1 = string2ptime("30000 days ago", t_ref));
+  BOOST_CHECK_EQUAL((t_ref - t1).total_hours(), 30000L * 24);
+
+  BOOST_REQUIRE_NO_THROW(t1 = string2ptime("after 50000 days", t_ref));
+  BOOST_CHECK_EQUAL((t1 - t_ref).total_hours(), 50000L * 24);
+}
+
 BOOST_AUTO_TEST_CASE(test_parsing_relative_time_4)
 {
   using namespace SmartMet::Spine;

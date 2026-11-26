@@ -678,9 +678,9 @@ Fmi::DateTime string2ptime(const std::string& value,
       }
 
       Fmi::DateTime t1 = ref_time ? *ref_time : Fmi::SecondClock::universal_time();
-      // FIXME: should we care about possible overflow here?
-      int offset = static_cast<int>(num_units * unit_coeff);
-      Fmi::DateTime t2 = t1 + Fmi::Seconds(direction * offset);
+      // 64-bit arithmetic: for example 30000 days in seconds does not fit into an int
+      const std::int64_t offset = std::int64_t(direction) * num_units * unit_coeff;
+      Fmi::DateTime t2 = t1 + Fmi::TimeDuration(std::chrono::seconds(offset));
 
       if (rounded_min != 0)
       {
