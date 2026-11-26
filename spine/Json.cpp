@@ -195,10 +195,15 @@ std::string resolve_json_include(std::string filename,
  */
 // ----------------------------------------------------------------------
 
-void JSON::preprocess(Json::Value& theJson,
-                      const std::string& theRootPath,
-                      const std::string& thePath,
-                      const JsonCache& theJsonCache)
+namespace
+{
+const unsigned int max_include_depth = 100;
+
+void preprocess_impl(Json::Value& theJson,
+                     const std::string& theRootPath,
+                     const std::string& thePath,
+                     const JsonCache& theJsonCache,
+                     unsigned int theIncludeDepth)
 {
   try
   {
@@ -213,8 +218,12 @@ void JSON::preprocess(Json::Value& theJson,
         // Replace old contents
         theJson = theJsonCache.get(json_file);
 
-        // TODO(mheiskan): should we prevent infinite recursion?
-        preprocess(theJson, theRootPath, thePath, theJsonCache);
+        // A cyclic include would otherwise recurse until the stack overflows
+        if (theIncludeDepth >= max_include_depth)
+          throw Fmi::Exception(BCP, "Too deeply nested json: includes, is there a cycle?")
+              .addParameter("File", json_file);
+
+        preprocess_impl(theJson, theRootPath, thePath, theJsonCache, theIncludeDepth + 1);
       }
     }
 
@@ -222,7 +231,7 @@ void JSON::preprocess(Json::Value& theJson,
     else if (theJson.isArray())
     {
       for (auto& json : theJson)
-        preprocess(json, theRootPath, thePath, theJsonCache);
+        preprocess_impl(json, theRootPath, thePath, theJsonCache, theIncludeDepth);
     }
     // Seek deeper in objects
     else if (theJson.isObject())
@@ -230,7 +239,7 @@ void JSON::preprocess(Json::Value& theJson,
       const auto members = theJson.getMemberNames();
       for (const auto& name : members)
       {
-        preprocess(theJson[name], theRootPath, thePath, theJsonCache);
+        preprocess_impl(theJson[name], theRootPath, thePath, theJsonCache, theIncludeDepth);
       }
     }
   }
@@ -238,6 +247,16 @@ void JSON::preprocess(Json::Value& theJson,
   {
     throw Fmi::Exception::Trace(BCP, "Operation failed!");
   }
+}
+
+}  // namespace
+
+void JSON::preprocess(Json::Value& theJson,
+                      const std::string& theRootPath,
+                      const std::string& thePath,
+                      const JsonCache& theJsonCache)
+{
+  preprocess_impl(theJson, theRootPath, thePath, theJsonCache, 0);
 }
 
 // ----------------------------------------------------------------------

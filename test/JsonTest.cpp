@@ -7,15 +7,19 @@
 
 #include "HTTP.h"
 #include "Json.h"
+#include "JsonCache.h"
 #include <boost/algorithm/string.hpp>
 #include <dtl/dtl.hpp>
 #include <json/json.h>
 #include <regression/tframe.h>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <map>
 #include <sstream>
 #include <string>
 #include <vector>
+#include <unistd.h>
 
 //! Protection against conflicts with global functions
 namespace JsonTest
@@ -312,6 +316,29 @@ void expand_replaced_qid()
   TEST_PASSED();
 }
 
+void preprocess_cyclic_include()
+{
+  // A file which includes itself must give an error, not overflow the stack
+  const auto dir = std::filesystem::path("/tmp") / std::to_string(int(getuid())) / "bsjsontest";
+  std::filesystem::create_directories(dir);
+  {
+    std::ofstream out((dir / "cycle.json").c_str(), std::ios::trunc);
+    out << R"({"a": "json:cycle.json"})";
+  }
+
+  Json::Value json("json:cycle.json");
+  SmartMet::Spine::JsonCache cache;
+  try
+  {
+    SmartMet::Spine::JSON::preprocess(json, dir.string(), dir.string(), cache);
+  }
+  catch (const std::exception&)
+  {
+    TEST_PASSED();
+  }
+  TEST_FAILED("A cyclic json: include should throw");
+}
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -327,6 +354,7 @@ class tests : public tframe::tests
     TEST(expand);
     TEST(replaceReferences);
     TEST(expand_replaced_qid);
+    TEST(preprocess_cyclic_include);
   }
 };
 
