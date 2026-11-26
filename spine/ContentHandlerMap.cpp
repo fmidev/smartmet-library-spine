@@ -1006,6 +1006,8 @@ try
     if (it2 != dest_map.end())
     {
       dest_map.erase(it2);
+      if (dest_map.empty())
+        itsAdminRequestHandlers.erase(it1);
       if (itsUniqueAdminRequests.count(what))
       {
         itsUniqueAdminRequests.erase(what);

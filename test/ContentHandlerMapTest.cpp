@@ -105,3 +105,16 @@ BOOST_AUTO_TEST_CASE(handler_options_2)
   BOOST_CHECK(supported.count("application/xml") == 1);
   BOOST_CHECK(supported.count("text/plain") == 1);
 }
+
+BOOST_AUTO_TEST_CASE(readd_removed_unique_admin_request)
+{
+  // A unique admin request removed with removeAdminRequestHandler can be added again
+  auto map = make_map();
+  const ContentHandlerMap::HandlerTarget target{};
+  const auto handler = [](Reactor&, const HTTP::Request&) { return std::string("x"); };
+  BOOST_REQUIRE(map->addAdminStringRequestHandler(
+      target, "foo", ContentHandlerMap::AdminRequestAccess::Public, handler, "Foo"));
+  BOOST_REQUIRE(map->removeAdminRequestHandler(target, "foo"));
+  BOOST_CHECK_NO_THROW(map->addAdminStringRequestHandler(
+      target, "foo", ContentHandlerMap::AdminRequestAccess::Public, handler, "Foo"));
+}
