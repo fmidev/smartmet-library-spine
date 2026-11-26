@@ -554,7 +554,7 @@ std::array<double, 3> CRSRegistry::TransformationImpl::transform(
 
     std::ostringstream msg;
     msg << "Coordinate transformatiom from " << from_name << " to " << to_name << " failed for ("
-        << src[0] << ", " << src[1] << ", " << src[1] << ")";
+        << src[0] << ", " << src[1] << ", " << src[2] << ")";
     throw Fmi::Exception(BCP, msg.str()).addParameter("GDAL error", CPLGetLastErrorMsg());
   }
   catch (...)

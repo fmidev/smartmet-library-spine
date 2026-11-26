@@ -170,3 +170,27 @@ BOOST_AUTO_TEST_CASE(test_read_crs_dir)
   }
   registry.dump_info(std::cout);
 }
+
+BOOST_AUTO_TEST_CASE(test_failed_3d_transformation_message)
+{
+  BOOST_TEST_MESSAGE("+ [Coordinate system registry class] Error message of a failed 3D transformation");
+
+  CRSRegistry registry;
+  registry.register_epsg("WGS84", 4326);
+  registry.register_epsg("UTM-ZONE-35", 4037);
+
+  auto conv = registry.create_transformation("UTM-ZONE-35", "WGS84");
+  const std::array<double, 3> src{1e30, 2e30, 3.0};
+  std::string message;
+  try
+  {
+    conv->transform(src);
+  }
+  catch (const Fmi::Exception& e)
+  {
+    message = e.getStackTrace();
+  }
+  BOOST_TEST_MESSAGE(message);
+  BOOST_REQUIRE(!message.empty());
+  BOOST_CHECK(message.find("1e+30, 2e+30, 3)") != std::string::npos);
+}
