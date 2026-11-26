@@ -1,5 +1,6 @@
 #include "Basemap.h"
 #include <fmt/format.h>
+#include <json/writer.h>
 #include <macgyver/Exception.h>
 #include <algorithm>
 #include <cmath>
@@ -179,7 +180,8 @@ std::string basemapJson(const BasemapSources& sources, int scale, const std::str
 {
   try
   {
-    std::string json = fmt::format(R"({{"source":"{}","scale":{})", title, scale);
+    std::string json =
+        fmt::format(R"({{"source":{},"scale":{})", Json::valueToQuotedString(title.c_str()), scale);
     json += R"(,"land":)" + encodeLayer(sources.land, true, scale);
     json += R"(,"lakes":)" + encodeLayer(sources.lakes, true, scale);
     json += R"(,"borders":)" + encodeLayer(sources.borders, false, scale);

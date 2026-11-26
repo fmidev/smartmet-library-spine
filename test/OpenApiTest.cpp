@@ -600,6 +600,13 @@ BOOST_AUTO_TEST_CASE(explorer_is_private)
   BOOST_TEST(get(open, "/api/explorer", "127.0.0.1").getStatus() == HTTP::Status::forbidden);
 }
 
+BOOST_AUTO_TEST_CASE(basemap_title_is_escaped)
+{
+  // The title is a JSON string: quotes and backslashes must not break the document
+  const auto json = OpenAPI::basemapJson(OpenAPI::BasemapSources{}, 100, R"(a "b" \c)");
+  BOOST_TEST(parse(json)["source"].asString() == R"(a "b" \c)");
+}
+
 BOOST_AUTO_TEST_CASE(configured_basemap)
 {
   // The background maps can be read from OGR data sources: here GeoJSON files, one of them in
