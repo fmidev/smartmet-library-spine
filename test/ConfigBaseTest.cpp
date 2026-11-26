@@ -172,6 +172,15 @@ BOOST_AUTO_TEST_CASE(get_nested_config_entries)
       w1 = &config->get_mandatory_config_param<libconfig::Setting&>("parameters.[0]"));
   BOOST_REQUIRE_NO_THROW(s1 = config->get_mandatory_config_param<std::string>(*w1, "title.eng"));
   BOOST_CHECK_EQUAL(std::string("title"), s1);
+
+  // get_config_param accepts paths too, as the other getters do
+  std::string s2;
+  bool found = false;
+  BOOST_REQUIRE_NO_THROW(found = config->get_config_param("title.eng", &s2));
+  BOOST_CHECK(found);
+  BOOST_CHECK_EQUAL(std::string("Title"), s2);
+  BOOST_REQUIRE_NO_THROW(found = config->get_config_param("title.nosuch", &s2));
+  BOOST_CHECK(!found);
 }
 
 BOOST_AUTO_TEST_CASE(get_array_deep)

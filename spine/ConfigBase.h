@@ -65,7 +65,8 @@ class ConfigBase
   {
     try
     {
-      if (setting.exists(theName))
+      // Setting::exists would accept a path whose first part only exists
+      if (find_setting(setting, theName, false) != nullptr)
       {
         *result = get_mandatory_config_param<Type>(setting, theName);
         return true;
