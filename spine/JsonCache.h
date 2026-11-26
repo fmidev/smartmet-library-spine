@@ -8,6 +8,7 @@
 
 #include "Thread.h"
 #include <json/json.h>
+#include <cstdint>
 #include <ctime>
 #include <filesystem>
 #include <unordered_map>
@@ -26,10 +27,11 @@ class JsonCache
   struct Data
   {
     std::time_t modification_time = 0;
+    std::uintmax_t size = 0;
     Json::Value json;
 
     Data() = default;
-    Data(std::time_t theTime, Json::Value theJson);
+    Data(std::time_t theTime, std::uintmax_t theSize, Json::Value theJson);
   };
 
   using Cache = std::unordered_map<std::size_t, Data>;

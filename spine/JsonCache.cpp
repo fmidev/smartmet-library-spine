@@ -18,8 +18,8 @@ namespace Spine
  */
 // ----------------------------------------------------------------------
 
-JsonCache::Data::Data(std::time_t theTime, Json::Value theJson)
-    : modification_time(theTime), json(std::move(theJson))
+JsonCache::Data::Data(std::time_t theTime, std::uintmax_t theSize, Json::Value theJson)
+    : modification_time(theTime), size(theSize), json(std::move(theJson))
 {
 }
 
@@ -36,6 +36,8 @@ Json::Value JsonCache::get(const std::filesystem::path& thePath) const
   try
   {
     std::time_t mtime = Fmi::last_write_time(thePath);
+    // The size catches a rewrite within the one second resolution of the modification time
+    std::uintmax_t size = std::filesystem::file_size(thePath);
 
     std::size_t hash = std::filesystem::hash_value(thePath);
 
@@ -45,7 +47,7 @@ Json::Value JsonCache::get(const std::filesystem::path& thePath) const
       auto iter = itsCache.find(hash);
       if (iter != itsCache.end())
       {
-        if (mtime == iter->second.modification_time)
+        if (mtime == iter->second.modification_time && size == iter->second.size)
           return iter->second.json;
       }
     }
@@ -71,7 +73,7 @@ Json::Value JsonCache::get(const std::filesystem::path& thePath) const
 
     // Now insert the value into the cache and return it
 
-    Data data{mtime, json};
+    Data data{mtime, size, json};
 
     WriteLock lock{itsMutex};
     itsCache[hash] = data;
