@@ -20,6 +20,15 @@ namespace
 {
 using SmartMet::Spine::Value;
 
+// A negative lower limit is always satisfied by an unsigned value, but cannot be read as one
+std::optional<Value> unsigned_lower_limit(const std::optional<Value>& lower_limit)
+{
+  if (lower_limit && ((lower_limit->type() == typeid(int64_t) && lower_limit->get_int() < 0) ||
+                      (lower_limit->type() == typeid(double) && lower_limit->get_double() < 0)))
+    return std::nullopt;
+  return lower_limit;
+}
+
 template <typename NumType>
 NumType check_limits_impl(const NumType& arg,
                           const std::optional<Value>& lower_limit,
@@ -109,7 +118,8 @@ const Value& Value::check_limits(const std::optional<Value>& lower_limit,
         return *this;
 
       case TI_UINT:
-        check_limits_impl(get_uint(), lower_limit, upper_limit, &Value::get_uint);
+        check_limits_impl(
+            get_uint(), unsigned_lower_limit(lower_limit), upper_limit, &Value::get_uint);
         return *this;
 
       case TI_DOUBLE:
@@ -153,7 +163,8 @@ bool Value::inside_limits(const std::optional<Value>& lower_limit,
         return inside_limits_impl(get_int(), lower_limit, upper_limit, &Value::get_int);
 
       case TI_UINT:
-        return inside_limits_impl(get_uint(), lower_limit, upper_limit, &Value::get_uint);
+        return inside_limits_impl(
+            get_uint(), unsigned_lower_limit(lower_limit), upper_limit, &Value::get_uint);
 
       case TI_DOUBLE:
         return inside_limits_impl(get_double(), lower_limit, upper_limit, &Value::get_double);

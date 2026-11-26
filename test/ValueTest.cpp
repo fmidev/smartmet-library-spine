@@ -336,6 +336,19 @@ BOOST_AUTO_TEST_CASE(test_config_input)
   BOOST_CHECK_EQUAL(b1.crs, "EPSG:4258");
 }
 
+BOOST_AUTO_TEST_CASE(test_checking_uint_limits_with_negative_lower_limit)
+{
+  BOOST_TEST_MESSAGE("+ [Value] Testing range check of unsigned value with a negative lower limit");
+
+  const Value lower_limit(-1);
+  const Value upper_limit(10);
+
+  BOOST_CHECK_NO_THROW(Value(5UL).check_limits(lower_limit, upper_limit));
+  BOOST_CHECK(Value(5UL).inside_limits(lower_limit, upper_limit));
+  BOOST_CHECK_THROW(Value(11UL).check_limits(lower_limit, upper_limit), Fmi::Exception);
+  BOOST_CHECK(!Value(11UL).inside_limits(lower_limit, upper_limit));
+}
+
 BOOST_AUTO_TEST_CASE(test_checking_int_limits)
 {
   BOOST_TEST_MESSAGE("+ [Value] Testing range check of integer value");
