@@ -226,11 +226,12 @@ struct ResponseParser : qi::grammar<Iterator, RawResponse()>
   {
     using namespace boost::spirit::qi;
 
-    version = qi::lit("HTTP/") >> qi::uint_ >> '.' >> qi::uint_ >> +qi::space;
+    version = qi::lit("HTTP/") >> qi::uint_ >> '.' >> qi::uint_ >> +qi::lit(' ');
 
-    code = qi::uint_ >> +qi::space;
+    // The reason phrase may be empty, accept also a missing space before it
+    code = qi::uint_ >> *qi::lit(' ');
 
-    reason = +((qi::char_ - qi::eol)) >> +qi::eol;
+    reason = *(qi::char_ - qi::eol) >> qi::eol;
 
     headers = *(+(qi::print - ':') >> ": " >> *(qi::char_ - qi::eol) >> "\r\n");
 

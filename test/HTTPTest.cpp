@@ -1947,6 +1947,27 @@ void empty_header_value()
   TEST_PASSED();
 }
 
+void response_without_reason_phrase()
+{
+  // The reason phrase may be empty, and some servers leave out the space before it too
+  for (const std::string raw : {"HTTP/1.1 200 \r\nContent-Length: 2\r\n\r\nOK",
+                                "HTTP/1.1 200\r\nContent-Length: 2\r\n\r\nOK"})
+  {
+    auto res = SmartMet::Spine::HTTP::parseResponse(raw);
+    if (std::get<0>(res) != SmartMet::Spine::HTTP::ParsingStatus::COMPLETE)
+      TEST_FAILED("Failed to parse response " + raw);
+    const auto& response = std::get<1>(res);
+    if (!response->getReasonPhrase().empty())
+      TEST_FAILED("Expected an empty reason phrase, got '" + response->getReasonPhrase() + "'");
+    auto value = response->getHeader("Content-Length");
+    if (!value || *value != "2")
+      TEST_FAILED("Expected Content-Length 2 from response " + raw);
+    if (std::string(std::get<2>(res), raw.cend()) != "OK")
+      TEST_FAILED("Expected content OK from response " + raw);
+  }
+  TEST_PASSED();
+}
+
 void form_content_type_with_whitespace()
 {
   // Optional whitespace is allowed before the parameters of a media type
@@ -2102,6 +2123,7 @@ class tests : public tframe::tests
     TEST(parse_one_empty_parameter_name);
     TEST(empty_header_value);
     TEST(form_content_type_with_whitespace);
+    TEST(response_without_reason_phrase);
   }
 };
 }  // namespace HTTPTest
