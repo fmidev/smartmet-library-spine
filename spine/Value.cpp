@@ -653,7 +653,8 @@ Fmi::DateTime string2ptime(const std::string& value,
 
     qi_rule rounded_minutes_p = ns::string("rounded") >> round_dir_p >> +ns::space >>
                                 qi::uint_[bl::var(rounded_min) = bl::_1] >> +ns::space >>
-                                (ns::string("Fmi::Minutes") | ns::string("minute") | ns::string("min"));
+                                (ns::string("minutes") | ns::string("minute") | ns::string("mins") |
+                                 ns::string("min"));
 
     qi_rule cond_rounded_p =
         ((+ns::space >> rounded_minutes_p) | qi::eps[bl::var(rounded_min) = 0]);
@@ -676,7 +677,10 @@ Fmi::DateTime string2ptime(const std::string& value,
                             (-(qi::uint_[bl::var(num_units) = bl::_1])) >> +ns::space >> unit_p >>
                             cond_rounded_p;
 
-    if (qi::phrase_parse(tmp.begin(), tmp.end(), (now_p | units_ago_p | after_units_p), ns::space))
+    // The whole string must match, trailing garbage is an error
+    auto pos = tmp.cbegin();
+    if (qi::phrase_parse(pos, tmp.cend(), (now_p | units_ago_p | after_units_p), ns::space) &&
+        pos == tmp.cend())
     {
       if (rounded_min != 0)
       {

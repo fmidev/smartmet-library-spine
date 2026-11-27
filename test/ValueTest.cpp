@@ -577,6 +577,44 @@ BOOST_AUTO_TEST_CASE(test_parsing_relative_time_with_rounding)
   BOOST_CHECK_EQUAL(t5_exp, t5);
 }
 
+BOOST_AUTO_TEST_CASE(test_parsing_relative_time_strict)
+{
+  using namespace SmartMet::Spine;
+
+  BOOST_TEST_MESSAGE("+ [string2ptime()] Testing relative times with trailing garbage");
+
+  Fmi::DateTime t_ref = Fmi::date_time::time_from_string("2012-10-29 17:22:19");
+
+  // Forms used in WFS stored query configurations
+  for (const char* str : {"12 hours ago",
+                          "1 hour ago",
+                          "5 minutes ago",
+                          "31 days ago",
+                          "after 36 hour",
+                          "after 36 hours ",
+                          "now rounded down 1440 min",
+                          "now rounded 15 min",
+                          "now rounded up 180 min",
+                          "11 minutes ago rounded down 1 min",
+                          "after 11 hours rounded up 60 min",
+                          "7 days ago rounded down 1 min",
+                          "now rounded down 60 minutes",
+                          "now rounded down 60 minute",
+                          "now rounded down 60 mins"})
+    BOOST_CHECK_NO_THROW(string2ptime(str, t_ref));
+
+  BOOST_CHECK_EQUAL(string2ptime("now rounded down 60 minutes", t_ref),
+                    Fmi::date_time::time_from_string("2012-10-29 17:00:00"));
+
+  for (const char* str : {"nowhere",
+                          "now please",
+                          "1 hour ago or so",
+                          "after 2 days maybe",
+                          "now rounded down 60 minutesx",
+                          "now rounded down 60 min and more"})
+    BOOST_CHECK_THROW(string2ptime(str, t_ref), Fmi::Exception);
+}
+
 BOOST_AUTO_TEST_CASE(test_parse_xml_time)
 {
   using namespace SmartMet::Spine;
