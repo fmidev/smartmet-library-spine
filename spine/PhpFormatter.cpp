@@ -86,7 +86,8 @@ std::list<std::string> parse_attributes(const std::string& theStr)
   }
 }
 
-// Unique non-empty values in the column
+// Unique non-empty values in the column. Rows with an empty (unset) value in an attribute
+// column are intentionally left out of the attributes= output, they have no group to go to.
 std::set<std::string> unique_values(const Table& theTable,
                                     std::size_t theColumn,
                                     const Table::Indexes& theRows)
