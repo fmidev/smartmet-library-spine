@@ -198,6 +198,29 @@ void text_columns()
   TEST_PASSED();
 }
 
+void quotes()
+{
+  SmartMet::Spine::Table tab;
+  SmartMet::Spine::TableFormatter::Names names{"name"};
+
+  tab.set(0, 0, R"(say "hi")");
+
+  SmartMet::Spine::HTTP::Request req;
+
+  // RFC 4180: a quote inside a quoted value is doubled
+  const char* res = R"("name"
+"say ""hi"""
+)";
+
+  SmartMet::Spine::CsvFormatter fmt;
+  auto out = fmt.format(tab, names, req, config);
+
+  if (out != res)
+    TEST_FAILED("Incorrect result:\n" + out + "Expected result:\n" + res);
+
+  TEST_PASSED();
+}
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -215,6 +238,7 @@ class tests : public tframe::tests
     TEST(missingtext);
     TEST(empty);
     TEST(text_columns);
+    TEST(quotes);
   }
 };
 

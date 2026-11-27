@@ -35,7 +35,7 @@ std::string escape_csv(const std::string& s)
   for (auto c : s)
   {
     if (c == '"')
-      out += "\\\"";
+      out += "\"\"";  // RFC 4180
     else
       out += c;
   }
