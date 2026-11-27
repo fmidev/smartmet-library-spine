@@ -541,6 +541,16 @@ void urlencoded()
       TEST_FAILED("Incorrect results on parameter Formula: \"" + *param + "\"");
     }
 
+    // Encoded line breaks are passed on as is
+    auto req2 = SmartMet::Spine::HTTP::parseRequest(
+        "POST /test/server HTTP/1.0\r\nContent-Length: 13\r\nContent-Type: "
+        "application/x-www-form-urlencoded\r\n\r\nText=a%0D%0Ab");
+    if (req2.first != SmartMet::Spine::HTTP::ParsingStatus::COMPLETE)
+      TEST_FAILED("Parse failed on request with Text=a%0D%0Ab");
+    param = req2.second->getParameter("Text");
+    if (!param || *param != "a\r\nb")
+      TEST_FAILED("Incorrect results on parameter Text");
+
     TEST_PASSED();
   }
   else

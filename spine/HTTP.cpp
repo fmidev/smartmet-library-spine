@@ -85,49 +85,26 @@ SmartMet::Spine::HTTP::Status recoverCustomStatusCode(
 
 void parseTokens(SmartMet::Spine::HTTP::ParamMap& outputMap,
                  const std::string& inputString,
-                 const std::string& delimiter,
-                 bool convert_linebreaks = false)
+                 const std::string& delimiter)
 {
   try
   {
     std::list<boost::iterator_range<std::string::const_iterator>> getTokens;
     auto get_range = boost::make_iterator_range(inputString.begin(), inputString.end());
     boost::algorithm::split(getTokens, get_range, boost::is_any_of(delimiter));
-    if (convert_linebreaks)
+    for (const auto& token : getTokens)
     {
-      for (const auto& token : getTokens)
-      {
-        auto delimiter_range = boost::algorithm::find_first(token, "=");
-        auto first = SmartMet::Spine::HTTP::urldecode(
-            std::string(token.begin(), delimiter_range.begin()));
-        if (first.empty())  // Ignore any empty parameters
-          continue;
-        auto second = std::string(delimiter_range.end(), token.end());
+      auto delimiter_range = boost::algorithm::find_first(token, "=");
+      auto first = SmartMet::Spine::HTTP::urldecode(
+          std::string(token.begin(), delimiter_range.begin()));
+      if (first.empty())  // Ignore any empty parameters
+        continue;
+      auto second = std::string(delimiter_range.end(), token.end());
 
-        boost::algorithm::replace_all(second, "+", " ");      // replace plusses with spaces
-        boost::algorithm::replace_all(second, "\r\n", "\n");  // Replace line breaks
-        second = SmartMet::Spine::HTTP::urldecode(second);
+      boost::algorithm::replace_all(second, "+", " ");  // replace plusses with spaces
+      second = SmartMet::Spine::HTTP::urldecode(second);
 
-        outputMap.insert(std::make_pair(first, second));
-      }
-    }
-    else
-    {
-      // Same as above, but no line break conversion
-      for (const auto& token : getTokens)
-      {
-        auto delimiter_range = boost::algorithm::find_first(token, "=");
-        auto first = SmartMet::Spine::HTTP::urldecode(
-            std::string(token.begin(), delimiter_range.begin()));
-        if (first.empty())  // Ignore any empty parameters
-          continue;
-        auto second = std::string(delimiter_range.end(), token.end());
-
-        boost::algorithm::replace_all(second, "+", " ");  // replace plusses with spaces
-        second = SmartMet::Spine::HTTP::urldecode(second);
-
-        outputMap.insert(std::make_pair(first, second));
-      }
+      outputMap.insert(std::make_pair(first, second));
     }
   }
   catch (...)
@@ -1616,7 +1593,7 @@ std::pair<ParsingStatus, std::unique_ptr<Request>> parseRequest(const std::strin
       if (isFormUrlEncodedContent(headerMap))
       {
         // Content is x-www-form-urlencoded
-        ::parseTokens(theParameters, target.body, "&", true);
+        ::parseTokens(theParameters, target.body, "&");
 
         hasParsedPostData = true;
       }
@@ -1941,7 +1918,7 @@ RequestParseResult parseOneRequest(const std::string& buffer)
     bool hasParsedPostData = false;
     if (isFormUrlEncodedContent(headerMap))
     {
-      ::parseTokens(theParameters, body, "&", true);
+      ::parseTokens(theParameters, body, "&");
       hasParsedPostData = true;
     }
 
