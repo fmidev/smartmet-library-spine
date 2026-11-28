@@ -487,7 +487,7 @@ try
           << (options.getPrivate() ? "private " : "") << " request handler for URI "
           << options.uri() << ANSI_BOLD_OFF << ANSI_FG_DEFAULT << std::endl;
     // We have built in admin request handler (no plugin). Use its IP filter if available.
-    if (options.uri() == *itsAdminHandlerInfo->itsAdminUri)
+    if (itsAdminHandlerInfo->itsAdminUri && options.uri() == *itsAdminHandlerInfo->itsAdminUri)
       filter = itsAdminHandlerInfo->itsIPFilter;
   }
 
