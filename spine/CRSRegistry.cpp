@@ -8,6 +8,7 @@
 #include <macgyver/StringConversion.h>
 #include <macgyver/TypeName.h>
 #include <cctype>
+#include <cpl_error.h>
 #include <iostream>
 #include <libconfig.h++>
 #include <memory>
@@ -100,7 +101,8 @@ void CRSRegistry::register_epsg(const std::string& name,
     MapEntry entry(name, regex);
     if (entry.cs->importFromEPSG(epsg_code) != OGRERR_NONE)
     {
-      throw Fmi::Exception(BCP, "Failed to register projection EPSG:" + Fmi::to_string(epsg_code));
+      throw Fmi::Exception(BCP, "Failed to register projection EPSG:" + Fmi::to_string(epsg_code))
+          .addParameter("GDAL error", CPLGetLastErrorMsg());
     }
 #if GDAL_VERSION_MAJOR >= 3
     entry.cs->SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
@@ -134,7 +136,8 @@ void CRSRegistry::register_proj4(const std::string& name,
     MapEntry entry(name, regex);
     if (entry.cs->importFromProj4(proj4_def.c_str()) != OGRERR_NONE)
     {
-      throw Fmi::Exception(BCP, "Failed to parse PROJ.4 definition '" + proj4_def + "'!");
+      throw Fmi::Exception(BCP, "Failed to parse PROJ.4 definition '" + proj4_def + "'!")
+          .addParameter("GDAL error", CPLGetLastErrorMsg());
     }
     entry.cs->SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
 
@@ -192,7 +195,8 @@ void CRSRegistry::register_wkt(const std::string& name,
 
     entry.swap_coord = swap_coord;
 
-    throw Fmi::Exception(BCP, "Failed to parse PROJ.4 definition '" + wkt_def + "'!");
+    throw Fmi::Exception(BCP, "Failed to parse PROJ.4 definition '" + wkt_def + "'!")
+        .addParameter("GDAL error", CPLGetLastErrorMsg());
   }
   catch (...)
   {
@@ -482,7 +486,8 @@ CRSRegistry::TransformationImpl::TransformationImpl(const CRSRegistry::MapEntry&
     {
       throw Fmi::Exception(
           BCP,
-          "Failed to create coordinate transformation '" + from_name + "' to '" + to_name + "'!");
+          "Failed to create coordinate transformation '" + from_name + "' to '" + to_name + "'!")
+          .addParameter("GDAL error", CPLGetLastErrorMsg());
     }
   }
   catch (...)
@@ -522,7 +527,7 @@ NFmiPoint CRSRegistry::TransformationImpl::transform(const NFmiPoint& src)
     std::ostringstream msg;
     msg << "Coordinate transformatiom from " << from_name << " to " << to_name << " failed for ("
         << src.X() << ", " << src.Y() << ")";
-    throw Fmi::Exception(BCP, msg.str());
+    throw Fmi::Exception(BCP, msg.str()).addParameter("GDAL error", CPLGetLastErrorMsg());
   }
   catch (...)
   {
@@ -550,7 +555,7 @@ std::array<double, 3> CRSRegistry::TransformationImpl::transform(
     std::ostringstream msg;
     msg << "Coordinate transformatiom from " << from_name << " to " << to_name << " failed for ("
         << src[0] << ", " << src[1] << ", " << src[1] << ")";
-    throw Fmi::Exception(BCP, msg.str());
+    throw Fmi::Exception(BCP, msg.str()).addParameter("GDAL error", CPLGetLastErrorMsg());
   }
   catch (...)
   {
@@ -562,6 +567,7 @@ void CRSRegistry::TransformationImpl::transform(OGRGeometry& geometry)
 {
   try
   {
+    CPLErrorReset();
     OGRErr err = geometry.transform(conv);
     if (err != OGRERR_NONE)
     {
@@ -570,7 +576,7 @@ void CRSRegistry::TransformationImpl::transform(OGRGeometry& geometry)
       geometry.exportToWkt(&gText);
       msg << "Failed to transform geometry " << gText << " to " << to_name;
       CPLFree(gText);
-      throw Fmi::Exception(BCP, msg.str());
+      throw Fmi::Exception(BCP, msg.str()).addParameter("GDAL error", CPLGetLastErrorMsg());
     }
   }
   catch (...)

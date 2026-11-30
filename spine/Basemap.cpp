@@ -3,6 +3,7 @@
 #include <macgyver/Exception.h>
 #include <algorithm>
 #include <cmath>
+#include <cpl_error.h>
 #include <cstddef>
 #include <libconfig.h++>
 #include <memory>
@@ -108,7 +109,8 @@ std::string encodeLayer(const BasemapLayerSource& source, bool polygons, int sca
   if (!source.where.empty() && layer->SetAttributeFilter(source.where.c_str()) != OGRERR_NONE)
     throw Fmi::Exception(BCP, "Invalid attribute filter of a basemap layer")
         .addParameter("Layer", source.layer)
-        .addParameter("Where", source.where);
+        .addParameter("Where", source.where)
+        .addParameter("GDAL error", CPLGetLastErrorMsg());
 
   // The coordinates in longitude and latitude
   std::unique_ptr<OGRCoordinateTransformation> transformation;
@@ -120,10 +122,12 @@ std::string encodeLayer(const BasemapLayerSource& source, bool polygons, int sca
   {
     OGRSpatialReference from(*srs);
     from.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
+    CPLErrorReset();
     transformation.reset(OGRCreateCoordinateTransformation(&from, &wgs84));
     if (!transformation)
       throw Fmi::Exception(BCP, "Cannot convert a basemap layer to longitude and latitude")
-          .addParameter("Layer", source.layer);
+          .addParameter("Layer", source.layer)
+          .addParameter("GDAL error", CPLGetLastErrorMsg());
   }
 
   bool first = true;
