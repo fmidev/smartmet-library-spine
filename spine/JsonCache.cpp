@@ -2,10 +2,12 @@
 
 #include "JsonCache.h"
 #include <macgyver/Exception.h>
-#include <macgyver/FileSystem.h>
+#include <sys/stat.h>
+#include <cerrno>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <system_error>
 #include <utility>
 
 namespace SmartMet
@@ -35,9 +37,19 @@ Json::Value JsonCache::get(const std::filesystem::path& thePath) const
 {
   try
   {
-    std::time_t mtime = Fmi::last_write_time(thePath);
-    // The size catches a rewrite within the one second resolution of the modification time
-    std::uintmax_t size = std::filesystem::file_size(thePath);
+    // One stat for both. The size catches a rewrite within the one second resolution of the
+    // modification time
+    struct stat st{};
+    if (::stat(thePath.c_str(), &st) != 0)
+    {
+      const int err = errno;
+      Fmi::Exception exception(BCP, "Failed to get last write time");
+      exception.addParameter("Path", thePath.string());
+      exception.addDetail(std::system_category().message(err));
+      throw exception;
+    }
+    const std::time_t mtime = st.st_mtime;
+    const std::uintmax_t size = st.st_size;
 
     std::size_t hash = std::filesystem::hash_value(thePath);
 
