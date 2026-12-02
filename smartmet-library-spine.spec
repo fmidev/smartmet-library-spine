@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-library-%{DIRNAME}
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
-Version: 26.11.30
+Version: 26.12.2
 Release: 1%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
@@ -51,8 +51,8 @@ BuildRequires: mariadb-devel
 BuildRequires: fontconfig-devel
 BuildRequires: rpm-build
 BuildRequires: smartmet-library-gis-devel >= 26.10.16
-BuildRequires: smartmet-library-macgyver-devel >= 26.11.26
-BuildRequires: smartmet-library-newbase-devel >= 26.10.25
+BuildRequires: smartmet-library-macgyver-devel >= 26.12.2
+BuildRequires: smartmet-library-newbase-devel >= 26.12.2
 BuildRequires: smartmet-utils-devel >= 26.9.3
 
 # OpenTelemetry C++ SDK (https://github.com/fmidev/opentelemetry-cpp); the Makefile
@@ -101,8 +101,8 @@ Requires: smartmet-uplot
 Requires: libbacktrace
 Requires: double-conversion
 Requires: smartmet-library-gis >= 26.10.17
-Requires: smartmet-library-macgyver >= 26.11.26
-Requires: smartmet-library-newbase >= 26.10.25
+Requires: smartmet-library-macgyver >= 26.12.2
+Requires: smartmet-library-newbase >= 26.12.2
 Requires: smartmet-timezones >= 24.5.27
 #TestRequires: bzip2-devel
 #TestRequires: gcc-c++
@@ -112,7 +112,7 @@ Requires: smartmet-timezones >= 24.5.27
 #TestRequires: smartmet-library-regression
 #TestRequires: zlib-devel
 #TestRequires: fontconfig-devel
-#TestRequires: smartmet-library-macgyver-devel >= 26.11.26
+#TestRequires: smartmet-library-macgyver-devel >= 26.12.2
 Obsoletes: libsmartmet-brainstorm-spine < 16.11.1
 Obsoletes: libsmartmet-brainstorm-spine-debuginfo < 16.11.1
 
@@ -124,9 +124,9 @@ Summary: SmartMet Spine development files
 Group: SmartMet/Development
 Requires: %{smartmet_boost}-devel
 Requires: dtl
-Requires: smartmet-library-macgyver-devel >= 26.11.10
+Requires: smartmet-library-macgyver-devel >= 26.12.2
 Requires: smartmet-library-gis-devel >= 26.10.16
-Requires: smartmet-library-newbase-devel >= 26.10.25
+Requires: smartmet-library-newbase-devel >= 26.12.2
 Requires: libconfig17-devel
 Requires: %{SPECNAME} = %{version}-%{release}
 # Require for compatibility: earlier smartmet-plugin-test was part of smartmet-library-spine-devel
@@ -172,6 +172,21 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Wed Dec 2 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.2-1.fmi
+- Fixed HTTP request handling: base64 data URLs with a plus sign, white space or a sign
+  accepted as hex digits in urldecode, and the stock reply for 411 Length Required
+- Fixed a use after free in JSON expansion when a qid object is replaced, and a stack
+  overflow from a cyclic json: include
+- Fixed a stray </location> at the start of paged wxml output
+- Fixed configuration handling: endless recursion in MultiLanguageString for a plain
+  string, get_config_param returning true for a missing nested path, 64-bit integer
+  settings and negative lower limits in range checks of unsigned values
+- Fixed an int overflow of large relative offsets in string2ptime
+- The short options -N and -Q of the slow pool work again
+- Fixed removing and registering admin request handlers, the title in the basemap JSON is
+  escaped, TcpMultiQuery reports the real error of a failed query and a failed 3D
+  transformation reports the z coordinate
+
 * Mon Nov 30 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.11.30-1.fmi
 - GDAL error messages are now included in the exceptions thrown when a GDAL call fails
 
