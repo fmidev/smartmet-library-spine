@@ -4,7 +4,7 @@
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
 Version: 26.12.3
-Release: 2%{?dist}.fmi
+Release: 3%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
 URL: https://github.com/fmidev/smartmet-library-spine
@@ -172,6 +172,10 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-3.fmi
+- Table formatter fixes: escaping in xml, wxml, html, debug, php and JSON output, CSV quoting as in RFC 4180, checks for too few column names, default XML tag and wxml schema
+- JsonCache notices a file rewritten within the same second
+
 * Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-2.fmi
 - HTTP parsing fixes: parameter name encoding and decoding, empty parameter names and header values, Content-Type parameters, response reason phrases, 502 for unknown status codes
 - Access log encodes control characters and spaces of API keys, logs repeated fmi-apikey parameters, failed requests are counted as completed
