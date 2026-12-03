@@ -4,7 +4,7 @@
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
 Version: 26.12.3
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
 URL: https://github.com/fmidev/smartmet-library-spine
@@ -51,7 +51,7 @@ BuildRequires: mariadb-devel
 BuildRequires: fontconfig-devel
 BuildRequires: rpm-build
 BuildRequires: smartmet-library-gis-devel >= 26.12.3
-BuildRequires: smartmet-library-macgyver-devel >= 26.12.3
+BuildRequires: smartmet-library-macgyver-devel >= 26.12.3-3
 BuildRequires: smartmet-library-newbase-devel >= 26.12.3
 BuildRequires: smartmet-utils-devel >= 26.9.3
 
@@ -101,7 +101,7 @@ Requires: smartmet-uplot
 Requires: libbacktrace
 Requires: double-conversion
 Requires: smartmet-library-gis >= 26.12.3
-Requires: smartmet-library-macgyver >= 26.12.3
+Requires: smartmet-library-macgyver >= 26.12.3-3
 Requires: smartmet-library-newbase >= 26.12.3
 Requires: smartmet-timezones >= 24.5.27
 #TestRequires: bzip2-devel
@@ -112,7 +112,7 @@ Requires: smartmet-timezones >= 24.5.27
 #TestRequires: smartmet-library-regression
 #TestRequires: zlib-devel
 #TestRequires: fontconfig-devel
-#TestRequires: smartmet-library-macgyver-devel >= 26.12.3
+#TestRequires: smartmet-library-macgyver-devel >= 26.12.3-3
 Obsoletes: libsmartmet-brainstorm-spine < 16.11.1
 Obsoletes: libsmartmet-brainstorm-spine-debuginfo < 16.11.1
 
@@ -124,7 +124,7 @@ Summary: SmartMet Spine development files
 Group: SmartMet/Development
 Requires: %{smartmet_boost}-devel
 Requires: dtl
-Requires: smartmet-library-macgyver-devel >= 26.12.3
+Requires: smartmet-library-macgyver-devel >= 26.12.3-3
 Requires: smartmet-library-gis-devel >= 26.12.3
 Requires: smartmet-library-newbase-devel >= 26.12.3
 Requires: libconfig17-devel
@@ -172,6 +172,12 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-2.fmi
+- HTTP parsing fixes: parameter name encoding and decoding, empty parameter names and header values, Content-Type parameters, response reason phrases, 502 for unknown status codes
+- Access log encodes control characters and spaces of API keys, logs repeated fmi-apikey parameters, failed requests are counted as completed
+- Configuration fixes: relative paths, variables naming top level settings, host specific configfile overrides, MultiLanguageStringArray defaults and plain arrays, CRSRegistry::register_wkt axis order
+- Rebuilt to include the ThreadPool, WorkQueue and WorkerPool fixes of macgyver 26.12.3-3
+
 * Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-1.fmi
 - Reject trailing garbage in relative times parsed by string2ptime
 - Repackaged due to the ABI change of the date library in macgyver
