@@ -3,8 +3,8 @@
 %define SPECNAME smartmet-library-%{DIRNAME}
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
-Version: 26.12.3
-Release: 3%{?dist}.fmi
+Version: 26.12.4
+Release: 1%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
 URL: https://github.com/fmidev/smartmet-library-spine
@@ -163,6 +163,8 @@ make %{_smp_mflags}
 %{_libdir}/lib%{LIBNAME}.so
 %defattr(0644,root,root,0755)
 %{_datadir}/smartmet/explorer
+%dir %{_datadir}/smartmet/config-schema
+%{_datadir}/smartmet/config-schema/spine.json
 
 %files -n %{SPECNAME}-devel
 %defattr(0644,root,root,0755)
@@ -174,6 +176,9 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Fri Dec 04 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.4-1.fmi
+- Added a schema of the configuration settings, installed as /usr/share/smartmet/config-schema/spine.json (the settings spine reads from the server's main configuration file)
+
 * Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-3.fmi
 - Table formatter fixes: escaping in xml, wxml, html, debug, php and JSON output, CSV quoting as in RFC 4180, checks for too few column names, default XML tag and wxml schema
 - JsonCache notices a file rewritten within the same second
