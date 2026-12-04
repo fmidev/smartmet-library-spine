@@ -53,6 +53,51 @@
         },
         "ip_filters": { "$ref": "ipFilters" }
       }
+    },
+    "plugin": {
+      "type": "group",
+      "doc": "Loading of one plugin, and the cancellation of its requests.",
+      "settings": {
+        "disabled": { "type": "bool", "default": false, "hostOverride": true, "doc": "Do not load the module." },
+        "configfile": {
+          "type": "string",
+          "hostOverride": true,
+          "format": "path",
+          "pathBase": "file-dir",
+          "doc": "The module's configuration file, relative to the file with the setting. $(HOSTNAME) is expanded."
+        },
+        "configpath": {
+          "type": "string",
+          "format": "path",
+          "pathBase": "file-dir",
+          "doc": "A directory with host specific configuration files name.host.domain.conf, name.host.conf, name.conf; used when configfile is not set."
+        },
+        "libfile": {
+          "type": "string",
+          "format": "path",
+          "pathBase": "file-dir",
+          "defaultDoc": "<libdir>/<engines|plugins>/<name>.so",
+          "doc": "The shared object to load."
+        },
+        "ip_filters": { "$ref": "ipFilters" },
+        "request_timeout": {
+          "type": "int",
+          "min": 0,
+          "rangeLevel": "error",
+          "unit": "seconds",
+          "hostOverride": true,
+          "since": "26.11.26",
+          "defaultDoc": "the plugin's own default, otherwise unlimited",
+          "doc": "Seconds a request to the plugin may take, including streaming the response, before it is cancelled with a 503; 0 = unlimited. The settimeout admin request changes it until the plugin is reinitialized."
+        },
+        "cancel_on_disconnect": {
+          "type": "bool",
+          "hostOverride": true,
+          "since": "26.11.26",
+          "defaultDoc": "the server wide cancel_on_disconnect",
+          "doc": "Cancel a request to the plugin when its client closes the connection."
+        }
+      }
     }
   },
   "root": {
@@ -91,6 +136,17 @@
       "maxrequestsize": {
         "type": "int",
         "removed": "the configuration file has never set this; use the command line option --maxrequestsize (default 131072)"
+      },
+      "cancel_on_disconnect": {
+        "type": "bool",
+        "default": false,
+        "hostOverride": true,
+        "since": "26.11.26",
+        "doc": "Cancel a request when its client closes the connection; the default of plugins.<name>.cancel_on_disconnect."
+      },
+      "request_timeout": {
+        "type": "int",
+        "removed": "there is no server wide time limit since spine 26.11.26: set plugins.<name>.request_timeout (a warning is printed)"
       },
       "maxactiverequests": { "type": "int", "hostOverride": true, "deprecated": "use activerequests.limit" },
       "encryption": {
@@ -190,7 +246,7 @@
       "shutdownTimeout": { "type": "int", "default": 60, "unit": "seconds", "min": 0 },
       "overrides": { "type": "overrides", "doc": "Host specific values: entries with name = [host name prefixes]." },
       "engines": { "type": "group", "map": { "node": { "$ref": "module" } }, "doc": "Engines to load, by name." },
-      "plugins": { "type": "group", "map": { "node": { "$ref": "module" } }, "doc": "Plugins to load, by name." }
+      "plugins": { "type": "group", "map": { "node": { "$ref": "plugin" } }, "doc": "Plugins to load, by name." }
     }
   }
 }
