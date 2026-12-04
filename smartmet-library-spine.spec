@@ -129,6 +129,8 @@ Requires: smartmet-library-gis-devel >= 26.12.3
 Requires: smartmet-library-newbase-devel >= 26.12.3
 Requires: libconfig17-devel
 Requires: %{SPECNAME} = %{version}-%{release}
+Requires: jsoncpp-devel
+Requires: opentelemetry-cpp-devel
 # Require for compatibility: earlier smartmet-plugin-test was part of smartmet-library-spine-devel
 Obsoletes: libsmartmet-brainstorm-spine-devel < 16.11.1
 %description -n %{SPECNAME}-devel
