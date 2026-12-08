@@ -4,7 +4,7 @@
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
 Version: 26.12.8
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
 URL: https://github.com/fmidev/smartmet-library-spine
@@ -176,6 +176,9 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Tue Dec 8 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.8-2.fmi
+- Integer table cells are formatted with Fmi::to_string, which is about five times faster than std::to_string on RHEL8
+
 * Tue Dec  8 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.8-1.fmi
 - Repackage
 

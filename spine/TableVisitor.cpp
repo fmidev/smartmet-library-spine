@@ -3,6 +3,7 @@
 #include <macgyver/DateTime.h>
 #include <macgyver/Exception.h>
 #include <macgyver/LocalDateTime.h>
+#include <macgyver/StringConversion.h>
 #include <macgyver/TimeFormatter.h>
 #include <newbase/NFmiGlobals.h>
 #include <sstream>
@@ -66,7 +67,7 @@ void TableVisitor::operator()(int i)
 {
   try
   {
-    itsTable.set(itsCurrentColumn, itsCurrentRow++, std::to_string(i));
+    itsTable.set(itsCurrentColumn, itsCurrentRow++, Fmi::to_string(i));
   }
   catch (...)
   {
