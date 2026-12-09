@@ -370,6 +370,10 @@ std::string test_headers_prefix(const std::string& test_headers,
   return prefix;
 }
 
+// Number of passed tests which verified an error response. The handlers usually log a
+// stack trace for such requests, which looks alarming in the test printout.
+std::atomic<int> num_expected_errors{0};
+
 // Is the response JSON (application/json, application/geo+json etc)?
 bool is_json_response(const SmartMet::Spine::HTTP::Response& response)
 {
@@ -472,6 +476,14 @@ int PluginTest::run(SmartMet::Spine::Options& options, const PreludeFunction& pr
         std::cout << "WARNING: test '" << item.first << "' specified in ignores is not found"
                   << std::endl;
       }
+    }
+
+    if (num_expected_errors > 0)
+    {
+      std::cout << "\n*** " << num_expected_errors << " passed test"
+                << (num_expected_errors == 1 ? "" : "s")
+                << " verified an error response: the exceptions logged above for the tests\n"
+                << "*** marked '(expected error response NNN)' are expected and not failures\n";
     }
 
     if (num_failed > 0)
@@ -631,7 +643,17 @@ bool PluginTest::run_query(const fs::path& fn,
       is_json_response(response))
     json_pos = body_pos;
 
-  return validate_result(fn, result, json_pos, time_str, out, colors);
+  const bool ok = validate_result(fn, result, json_pos, time_str, out, colors);
+
+  // Make it obvious that an error logged by the handler was the purpose of the test
+  const auto status = static_cast<int>(response.getStatus());
+  if (ok && status >= 400)
+  {
+    ++num_expected_errors;
+    out << "  (expected error response " << status << ")";
+  }
+
+  return ok;
 }
 
 // Validate the result of a test query
