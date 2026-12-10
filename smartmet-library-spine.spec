@@ -179,6 +179,7 @@ make %{_smp_mflags}
 * Thu Dec 10 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.10-1.fmi
 - Config hashes use the OpenSSL EVP interface (SHA256_* is deprecated in OpenSSL 3); the hashes are unchanged
 - OpenAPI definition uses Fmi::AtomicSharedPtr instead of the deprecated std::atomic_load/store
+- Removed a misleading defaulted move assignment
 
 * Wed Dec 9 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.9-1.fmi
 - smartmet-plugin-test marks passed tests which verified an error response, and reminds that the exceptions logged for them are expected

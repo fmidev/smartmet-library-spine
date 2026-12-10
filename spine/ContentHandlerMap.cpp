@@ -146,7 +146,7 @@ struct ContentHandlerMap::HandlerOptions::Impl
         }
 
         Impl(Impl&&) = default;
-        Impl& operator=(Impl&&) = default;
+        Impl& operator=(Impl&&) = delete;  // uri is const
         Impl& operator=(const Impl& other) = delete;
 };
 
