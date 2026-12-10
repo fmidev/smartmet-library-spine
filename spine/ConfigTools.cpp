@@ -2,32 +2,33 @@
 #include <macgyver/Base64.h>
 #include <macgyver/Exception.h>
 #include <macgyver/StringConversion.h>
-#include <openssl/sha.h>
+#include <openssl/evp.h>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <limits>
+#include <memory>
 
 namespace
 {
 
-void sha256_update(SHA256_CTX& ctx, const void* data, std::size_t len)
+void sha256_update(EVP_MD_CTX* ctx, const void* data, std::size_t len)
 {
-  SHA256_Update(&ctx, data, len);
+  EVP_DigestUpdate(ctx, data, len);
 }
 
-void sha256_update(SHA256_CTX& ctx, const std::string& str)
+void sha256_update(EVP_MD_CTX* ctx, const std::string& str)
 {
   sha256_update(ctx, str.data(), str.size());
 }
 
 template <typename T>
-void sha256_update_value(SHA256_CTX& ctx, const T& value)
+void sha256_update_value(EVP_MD_CTX* ctx, const T& value)
 {
   sha256_update(ctx, &value, sizeof(value));
 }
 
-void sha256_update_setting(SHA256_CTX& ctx, const libconfig::Setting& setting)
+void sha256_update_setting(EVP_MD_CTX* ctx, const libconfig::Setting& setting)
 {
   const std::string path = setting.getPath();
   sha256_update(ctx, path);
@@ -369,12 +370,16 @@ void expandVariables(libconfig::Config& theConfig)
 
 std::string config_hash(const libconfig::Setting& setting)
 {
-  SHA256_CTX ctx;
-  SHA256_Init(&ctx);
-  sha256_update_setting(ctx, setting);
-  unsigned char digest[SHA256_DIGEST_LENGTH];
-  SHA256_Final(digest, &ctx);
-  return Fmi::Base64::encode(std::string(reinterpret_cast<const char*>(digest), SHA256_DIGEST_LENGTH));
+  // The EVP interface: the SHA256_* functions are deprecated since OpenSSL 3.0
+  std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> ctx(EVP_MD_CTX_new(), &EVP_MD_CTX_free);
+  if (!ctx || EVP_DigestInit_ex(ctx.get(), EVP_sha256(), nullptr) != 1)
+    throw Fmi::Exception(BCP, "Failed to initialize SHA256 digest");
+  sha256_update_setting(ctx.get(), setting);
+  unsigned char digest[EVP_MAX_MD_SIZE];
+  unsigned int len = 0;
+  if (EVP_DigestFinal_ex(ctx.get(), digest, &len) != 1)
+    throw Fmi::Exception(BCP, "Failed to finalize SHA256 digest");
+  return Fmi::Base64::encode(std::string(reinterpret_cast<const char*>(digest), len));
 }
 
 // ----------------------------------------------------------------------

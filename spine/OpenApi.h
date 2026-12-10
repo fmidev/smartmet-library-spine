@@ -41,6 +41,7 @@
 #pragma once
 
 #include "Basemap.h"
+#include <macgyver/AtomicSharedPtr.h>
 #include <json/json.h>
 #include <cstddef>
 #include <map>
@@ -315,7 +316,7 @@ class Publisher
   Settings itsSettings;
   bool itsSwaggerUi = false;                        // all Swagger UI files were found
   std::map<std::string, Asset> itsAssets;           // documentation files by name
-  std::shared_ptr<const Definition> itsDefinition;  // accessed atomically
+  Fmi::AtomicSharedPtr<const Definition> itsDefinition;
 };
 
 // ----------------------------------------------------------------------

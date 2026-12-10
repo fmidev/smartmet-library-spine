@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-library-%{DIRNAME}
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
-Version: 26.12.9
+Version: 26.12.10
 Release: 1%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
@@ -176,6 +176,10 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Thu Dec 10 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.10-1.fmi
+- Config hashes use the OpenSSL EVP interface (SHA256_* is deprecated in OpenSSL 3); the hashes are unchanged
+- OpenAPI definition uses Fmi::AtomicSharedPtr instead of the deprecated std::atomic_load/store
+
 * Wed Dec 9 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.9-1.fmi
 - smartmet-plugin-test marks passed tests which verified an error response, and reminds that the exceptions logged for them are expected
 

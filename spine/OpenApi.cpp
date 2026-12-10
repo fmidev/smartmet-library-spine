@@ -994,12 +994,12 @@ void Publisher::addToCatalog(const std::string& rootPath,
 void Publisher::publish(const Document& doc)
 {
   auto definition = std::make_shared<const Definition>(doc);
-  std::atomic_store(&itsDefinition, std::move(definition));
+  itsDefinition.store(definition);
 }
 
 std::shared_ptr<const Definition> Publisher::definition() const
 {
-  return std::atomic_load(&itsDefinition);
+  return itsDefinition.load();
 }
 
 bool Publisher::isApiResource(const std::string& resource, const std::string& rootPath)
