@@ -651,10 +651,10 @@ try
 
     // No specific match found, decide what we should do
     // Return with true, as this was caught by external handler (or nullptr if not provided)
-    return &*itsCatchNoMatchHandler;
+    return itsCatchNoMatchHandler.get();
   }
 
-  return &*it->second;
+  return it->second.get();
 }
 catch (...)
 {

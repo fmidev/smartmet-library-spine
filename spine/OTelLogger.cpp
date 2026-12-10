@@ -2,9 +2,11 @@
 #include "LoggedRequest.h"
 #include <macgyver/DateTime.h>
 #include <macgyver/Exception.h>
+#include <boost/algorithm/string.hpp>
 #include <cstdint>
 #include <map>
 #include <utility>
+#include <vector>
 
 #ifdef SMARTMET_SPINE_OPENTELEMETRY
 
@@ -22,6 +24,51 @@
 
 namespace
 {
+// Request parameters whose values must not be exported with the traces
+bool isSecretParameter(const std::string& name)
+{
+  static const char* const secrets[] = {
+      "fmi-apikey", "access-token", "apikey", "api_key", "password", "passwd", "token"};
+  for (const char* secret : secrets)
+    if (boost::algorithm::iequals(name, secret))
+      return true;
+  return false;
+}
+
+// The path of the request without the query string, with an API key in the path redacted
+std::string urlPath(const std::string& uri)
+{
+  std::string path = uri.substr(0, uri.find('?'));
+  const std::string marker = "/fmi-apikey/";
+  const auto pos = path.find(marker);
+  if (pos != std::string::npos)
+  {
+    const auto start = pos + marker.size();
+    const auto end = path.find('/', start);
+    path.replace(start, (end == std::string::npos ? path.size() : end) - start, "REDACTED");
+  }
+  return path;
+}
+
+// The query string of the request with the values of secret parameters redacted
+std::string urlQuery(const std::string& uri)
+{
+  const auto pos = uri.find('?');
+  if (pos == std::string::npos)
+    return {};
+
+  std::vector<std::string> parts;
+  const std::string query = uri.substr(pos + 1);
+  boost::algorithm::split(parts, query, boost::algorithm::is_any_of("&"));
+  for (auto& part : parts)
+  {
+    const auto eq = part.find('=');
+    if (eq != std::string::npos && isSecretParameter(part.substr(0, eq)))
+      part = part.substr(0, eq + 1) + "REDACTED";
+  }
+  return boost::algorithm::join(parts, "&");
+}
+
 // Convert a UTC Fmi::DateTime to a system_clock time_point so that we can hand
 // an absolute wall-clock timestamp to OTel.
 std::chrono::system_clock::time_point fmiToTimePoint(const Fmi::DateTime& dt)
@@ -200,12 +247,16 @@ void OTelLogger::log(const LoggedRequest& request)
         span_name,
         {
             {"http.request.method",         request.getMethod()},
-            {"url.path",                    request.getRequestString()},
+            {"url.path",                    urlPath(request.getRequestString())},
             {"client.address",              request.getIP()},
             {"http.route",                  itsResource},
             {"network.protocol.version",    request.getVersion()},
         },
         start_opts);
+
+    const auto query = urlQuery(request.getRequestString());
+    if (!query.empty())
+      span->SetAttribute("url.query", query);
 
     // ── Response attributes (set after the fact) ─────────────────────────────
     const int status = std::stoi(request.getStatus());
