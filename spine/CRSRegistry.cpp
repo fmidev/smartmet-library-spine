@@ -38,8 +38,6 @@ class CRSRegistry::IdentityTransformation : public CRSRegistry::Transformation
  public:
   explicit IdentityTransformation(std::string theCrsName);
 
-  ~IdentityTransformation() override = default;
-
   std::string get_src_name() const override;
 
   std::string get_dest_name() const override;

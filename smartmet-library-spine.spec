@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-library-%{DIRNAME}
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
-Version: 26.12.10
+Version: 26.12.11
 Release: 1%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
@@ -51,7 +51,7 @@ BuildRequires: mariadb-devel
 BuildRequires: fontconfig-devel
 BuildRequires: rpm-build
 BuildRequires: smartmet-library-gis-devel >= 26.12.3
-BuildRequires: smartmet-library-macgyver-devel >= 26.12.3-3
+BuildRequires: smartmet-library-macgyver-devel >= 26.12.11
 BuildRequires: smartmet-library-newbase-devel >= 26.12.3
 BuildRequires: smartmet-utils-devel >= 26.9.3
 
@@ -101,7 +101,7 @@ Requires: smartmet-uplot
 Requires: libbacktrace
 Requires: double-conversion
 Requires: smartmet-library-gis >= 26.12.3
-Requires: smartmet-library-macgyver >= 26.12.3-3
+Requires: smartmet-library-macgyver >= 26.12.11
 Requires: smartmet-library-newbase >= 26.12.3
 Requires: smartmet-timezones >= 24.5.27
 #TestRequires: bzip2-devel
@@ -124,7 +124,7 @@ Summary: SmartMet Spine development files
 Group: SmartMet/Development
 Requires: %{smartmet_boost}-devel
 Requires: dtl
-Requires: smartmet-library-macgyver-devel >= 26.12.3-3
+Requires: smartmet-library-macgyver-devel >= 26.12.11
 Requires: smartmet-library-gis-devel >= 26.12.3
 Requires: smartmet-library-newbase-devel >= 26.12.3
 Requires: libconfig17-devel
@@ -176,12 +176,13 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
-* Thu Dec 10 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.10-1.fmi
+* Fri Dec 11 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.11-1.fmi
 - Config hashes use the OpenSSL EVP interface (SHA256_* is deprecated in OpenSSL 3); the hashes are unchanged
 - OpenAPI definition uses Fmi::AtomicSharedPtr instead of the deprecated std::atomic_load/store
 - Removed a misleading defaulted move assignment
 - OpenTelemetry spans have the request path in url.path and the query in url.query, with secret parameter values redacted
 - Fixed undefined behaviour when no catch-all handler is set
+- Removed redundant destructor declarations
 
 * Wed Dec 9 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.9-1.fmi
 - smartmet-plugin-test marks passed tests which verified an error response, and reminds that the exceptions logged for them are expected
