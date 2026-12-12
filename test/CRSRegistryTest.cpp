@@ -4,12 +4,15 @@
 #include <macgyver/Exception.h>
 #include <newbase/NFmiPoint.h>
 #include <array>
+#include <cmath>
+#include <atomic>
 #include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace boost::unit_test;
@@ -220,4 +223,47 @@ BOOST_AUTO_TEST_CASE(test_failed_3d_transformation_message)
   BOOST_TEST_MESSAGE(message);
   BOOST_REQUIRE(!message.empty());
   BOOST_CHECK(message.find("1e+30, 2e+30, 3)") != std::string::npos);
+}
+
+// The registered spatial references are shared by all requests, so creating transformations and
+// exporting definitions must be safe from several threads at once
+BOOST_AUTO_TEST_CASE(test_concurrent_transformations)
+{
+  BOOST_TEST_MESSAGE("+ [CRSRegistry] Concurrent transformation creation");
+
+  SmartMet::Spine::CRSRegistry registry;
+  registry.register_epsg("WGS84", 4326);
+  registry.register_epsg("ETRS-TM35FIN", 3067);
+  registry.register_epsg("UTM-ZONE-35", 4037);
+
+  std::atomic<int> failures{0};
+  std::vector<std::thread> threads;
+  for (int t = 0; t < 8; t++)
+  {
+    threads.emplace_back(
+        [&registry, &failures]()
+        {
+          for (int i = 0; i < 50; i++)
+          {
+            try
+            {
+              auto conv = registry.create_transformation("WGS84", "ETRS-TM35FIN");
+              const NFmiPoint p = conv->transform(NFmiPoint(25, 60));
+              // ETRS-TM35FIN has its central meridian at 27E, hence the easting is below 500 km
+              if (std::abs(p.X() - 388456) > 10 || std::abs(p.Y() - 6653097) > 100)
+                ++failures;
+              if (registry.get_proj4("UTM-ZONE-35").empty())
+                ++failures;
+            }
+            catch (...)
+            {
+              ++failures;
+            }
+          }
+        });
+  }
+  for (auto& thread : threads)
+    thread.join();
+
+  BOOST_CHECK_EQUAL(failures.load(), 0);
 }
