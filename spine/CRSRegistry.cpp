@@ -12,6 +12,7 @@
 #include <iostream>
 #include <libconfig.h++>
 #include <memory>
+#include <mutex>
 #include <ogr_geometry.h>
 #include <sstream>
 
@@ -28,6 +29,28 @@ namespace SmartMet
 {
 namespace Spine
 {
+namespace
+{
+// An OGRSpatialReference is not thread safe even in const use: exporting or cloning it may
+// refresh its internal PROJ object. The registered objects are shared by all requests, hence
+// they are only cloned or exported under this lock.
+std::mutex crs_mutex;
+
+OGRCoordinateTransformation* create_coordinate_transformation(const OGRSpatialReference& from,
+                                                              const OGRSpatialReference& to)
+{
+  std::unique_ptr<OGRSpatialReference> src;
+  std::unique_ptr<OGRSpatialReference> dst;
+  {
+    std::lock_guard<std::mutex> lock(crs_mutex);
+    src.reset(from.Clone());
+    dst.reset(to.Clone());
+  }
+  // The transformation keeps its own copies of the spatial references
+  return OGRCreateCoordinateTransformation(src.get(), dst.get());
+}
+}  // namespace
+
 /**
  *   @brief [INTERNAL] Identity CRS transformation
  */
@@ -288,7 +311,10 @@ std::string CRSRegistry::get_proj4(const std::string& name)
   {
     char* tmp = nullptr;
     auto& entry = get_entry(name);
-    entry.cs->exportToProj4(&tmp);
+    {
+      std::lock_guard<std::mutex> lock(crs_mutex);
+      entry.cs->exportToProj4(&tmp);
+    }
     std::string result(tmp);
     CPLFree(tmp);
     return result;
@@ -476,7 +502,7 @@ CRSRegistry::TransformationImpl::TransformationImpl(const CRSRegistry::MapEntry&
       to_name(to.name),
       swap1(from.swap_coord),
       swap2(to.swap_coord),
-      conv(OGRCreateCoordinateTransformation(from.cs.get(), to.cs.get()))
+      conv(create_coordinate_transformation(*from.cs, *to.cs))
 {
   try
   {
