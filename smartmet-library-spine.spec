@@ -4,7 +4,7 @@
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
 Version: 26.12.12
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
 URL: https://github.com/fmidev/smartmet-library-spine
@@ -176,6 +176,12 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Sat Dec 12 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.12-2.fmi
+- Handler views removed when a plugin is reloaded are kept alive, since requests may still be using them
+- Stop the access log cleaner thread before the content handler map is destroyed
+- Logged request ranges cover only the requests logged before the range was taken
+- Atomic logging status flag
+
 * Sat Dec 12 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.12-1.fmi
 - CRSRegistry clones and exports the shared spatial references under a lock, since GDAL may modify them even in const use
 

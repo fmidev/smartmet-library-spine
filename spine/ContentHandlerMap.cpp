@@ -23,8 +23,10 @@
 #include <iostream>
 #include <libconfig.h++>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <tuple>
+#include <vector>
 
 using SmartMet::Spine::ContentHandler;
 using SmartMet::Spine::ContentHandlerMap;
@@ -38,6 +40,32 @@ namespace p = std::placeholders;
 
 namespace
 {
+/*
+ * getHandlerView() returns a plain pointer which request threads use after the content mutex has
+ * been released. A removed view may therefore still be serving requests, so it is not destroyed:
+ * its log is flushed and the object is kept for the lifetime of the process. Views are removed
+ * only when a plugin is reloaded or the no-match handler is replaced, so very few are retired.
+ */
+void retireHandlerView(std::unique_ptr<HandlerView>&& view)
+{
+  if (!view)
+    return;
+
+  try
+  {
+    view->flushLog();
+  }
+  catch (...)
+  {
+    Fmi::Exception::Trace(BCP, "Failed to flush the access log").printError();
+  }
+
+  static std::mutex mutex;
+  static auto* retired = new std::vector<std::unique_ptr<HandlerView>>;
+  std::lock_guard<std::mutex> lock(mutex);
+  retired->push_back(std::move(view));
+}
+
   using namespace SmartMet::Spine;
 
   /**
@@ -303,6 +331,20 @@ catch (...)
 
 ContentHandlerMap::~ContentHandlerMap()
 {
+  // Stop the log cleaner before the objects it uses are destroyed
+  try
+  {
+    if (itsLogCleanerThread && itsLogCleanerThread->joinable())
+    {
+      itsLogCleanerThread->interrupt();
+      itsLogCleanerThread->join();
+    }
+  }
+  catch (...)
+  {
+    Fmi::Exception::Trace(BCP, "Failed to stop the log cleaner thread").printError();
+  }
+
   itsAdminHandlerInfo.reset();
 
   int count = 0;
@@ -394,6 +436,7 @@ try
   WriteLock lock(itsContentMutex);
   if (theHandler)
   {
+    retireHandlerView(std::move(itsCatchNoMatchHandler));
     itsCatchNoMatchHandler.reset(
       new HandlerView(
         theHandler,
@@ -403,7 +446,7 @@ try
   }
   else
   {
-    itsCatchNoMatchHandler.reset();
+    retireHandlerView(std::move(itsCatchNoMatchHandler));
   }
 }
 catch (...)
@@ -562,6 +605,7 @@ std::size_t ContentHandlerMap::removeUriHandlers(HandlerTarget currentTarget)
       const std::string uri = curr->first;
       const std::string name = targetName(currentTarget);
       const bool is_private = curr->second->isPrivate();
+      retireHandlerView(std::move(curr->second));
       itsHandlers.erase(curr);
       itsUriPrefixes.erase(uri);
       count++;

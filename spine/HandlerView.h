@@ -186,7 +186,7 @@ class HandlerView
   mutable MutexType itsLoggingMutex;
 
   // Flag to see if logging is on
-  bool isLogging = false;
+  std::atomic<bool> isLogging{false};  // read without the logging mutex by handle()
 
   // How many LogRanges are in use
   std::atomic<int> itsLogReaderCount{0};
