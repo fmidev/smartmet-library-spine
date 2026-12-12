@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-library-%{DIRNAME}
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
-Version: 26.12.11
+Version: 26.12.12
 Release: 1%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
@@ -176,6 +176,9 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Sat Dec 12 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.12-1.fmi
+- CRSRegistry clones and exports the shared spatial references under a lock, since GDAL may modify them even in const use
+
 * Fri Dec 11 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.11-1.fmi
 - Config hashes use the OpenSSL EVP interface (SHA256_* is deprecated in OpenSSL 3); the hashes are unchanged
 - OpenAPI definition uses Fmi::AtomicSharedPtr instead of the deprecated std::atomic_load/store
