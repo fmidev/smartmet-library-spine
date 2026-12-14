@@ -87,6 +87,13 @@ std::atomic_bool gInitDone{false};
 std::atomic_bool gIsShuttingDown{false};
 std::atomic_bool gShutdownComplete{false};
 
+// True until the limit for simultaneous active requests has risen from its start value to the
+// final value for the first time. Until then, reaching the limit does not reset the count of
+// successful requests nor drop the limit: otherwise a load above the start limit would keep
+// the limit from ever rising, and the server would report high load until the load eased.
+// Not a Reactor member in order to keep the ABI.
+std::atomic_bool gActiveRequestsRampUp{true};
+
 boost::mutex shutdownRequestedMutex;
 boost::mutex shutdownFinishedMutex;
 boost::mutex initDoneMutex;
@@ -217,6 +224,7 @@ Reactor::Reactor(const Options& options)
 
     // Initial limit for simultaneous active requests
     itsActiveRequestsLimit = itsOptions.throttle.start_limit;
+    gActiveRequestsRampUp = (itsOptions.throttle.start_limit < itsOptions.throttle.limit);
 
     // Configure client-IP reverse-DNS resolution before any request handling
     // starts, so that slow/missing PTR records can never block a request thread.
@@ -667,14 +675,18 @@ std::size_t Reactor::insertActiveRequest(const HTTP::Request& theRequest)
 
   // Load is now high
 
-  itsActiveRequestsCounter = 0;  // now new finished active requests yet
-
   itsHighLoadFlag = true;
 
   if (itsOptions.verbose)
     std::cerr << Spine::log_time_str() << " " << itsActiveRequests.size()
               << " active requests, limit is " << itsActiveRequestsLimit << "/"
               << itsOptions.throttle.limit << '\n';
+
+  // While the limit is still rising after the start, successful requests keep raising it
+  if (gActiveRequestsRampUp)
+    return key;
+
+  itsActiveRequestsCounter = 0;  // no new finished active requests yet
 
   // Reduce the limit back down unless already smaller due to being just started
   if (itsActiveRequestsLimit > itsOptions.throttle.restart_limit)
@@ -716,6 +728,9 @@ void Reactor::removeActiveRequest(std::size_t theKey, HTTP::Status theStatusCode
     if (itsActiveRequestsLimit < itsOptions.throttle.limit)
     {
       auto new_limit = ++itsActiveRequestsLimit;
+
+      if (new_limit >= itsOptions.throttle.limit)
+        gActiveRequestsRampUp = false;
 
       if (itsOptions.verbose)
         std::cerr << Spine::log_time_str() << " increased active requests limit to " << new_limit
