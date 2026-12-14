@@ -3,8 +3,8 @@
 %define SPECNAME smartmet-library-%{DIRNAME}
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
-Version: 26.12.12
-Release: 2%{?dist}.fmi
+Version: 26.12.14
+Release: 1%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
 URL: https://github.com/fmidev/smartmet-library-spine
@@ -176,6 +176,9 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Mon Dec 14 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.14-1.fmi
+- Let the active requests limit rise under load after the start
+
 * Sat Dec 12 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.12-2.fmi
 - Handler views removed when a plugin is reloaded are kept alive, since requests may still be using them
 - Stop the access log cleaner thread before the content handler map is destroyed
