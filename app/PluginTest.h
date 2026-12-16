@@ -2,11 +2,13 @@
 /*!
  * \brief Standard way of testing plugins with text output
  *
- * The code is header only since we do not want to increase the
- * size of the dynamic library with test code.
+ * The code is in smartmet-plugin-test, not in the library, since we do not
+ * want to increase the size of the dynamic library with test code.
  *
- * Note: If the input file has string 'Fail' in it, stderr
- *       will be redirected to /dev/null.
+ * What a handler writes to std::cerr or std::clog while handling a test request
+ * is captured. If the test passes with an error response (status >= 400) the
+ * captured text is written to <failures>/<test>.stderr, otherwise it is printed
+ * after the result of the test.
  */
 // ======================================================================
 

@@ -8,6 +8,7 @@
 #include <sstream>
 #include <thread>
 #include <csignal>
+#include <unistd.h>
 #include <fontconfig/fontconfig.h>
 #include <gdal.h>
 
@@ -91,7 +92,10 @@ void prelude(
 
 [[noreturn]] void alarm_handler(int /*unused*/)
 {
-  std::cerr << std::endl << "Timeout: test terminated" << std::endl << std::endl;
+  // Not std::cerr: it is not async-signal-safe, and its output may be captured by
+  // the thread which happens to handle the signal (see PluginTest.cpp)
+  const char msg[] = "\nTimeout: test terminated\n\n";
+  (void)!write(STDERR_FILENO, msg, sizeof(msg) - 1);
   abort();
 }
 }  // namespace

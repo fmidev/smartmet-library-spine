@@ -122,7 +122,20 @@ void Plugin::requestHandler(
     HTTP::Response& theResponse)
 {
     (void) theReactor;
-    theResponse.setContent(dump_params(theRequest));
+    try
+    {
+        // fail=1 tests an error response, handled like the plugins handle their errors
+        if (theRequest.getParameter("fail"))
+            throw Fmi::Exception(BCP, "Requested failure").addParameter("URI", theRequest.getURI());
+        theResponse.setContent(dump_params(theRequest));
+    }
+    catch (...)
+    {
+        Fmi::Exception ex(BCP, "Request processing exception!", nullptr);
+        ex.printError();
+        theResponse.setStatus(HTTP::Status::bad_request);
+        theResponse.setContent("Request failed\n");
+    }
 }
 
 void Plugin::requestHandler2(

@@ -84,6 +84,12 @@ make format              # clang-format (unlike the grid repositories, spine is 
   pattern uses Perl syntax in free-spacing mode, so it may span several lines and contain
   `#` comments, literal spaces must be escaped, and `(?(DEFINE)...)` with `(?&name)` keeps
   repeated sub-patterns readable. See `test/reactor_tests/output/packages_json.get.regex`.
+  What a handler writes to `std::cerr` or `std::clog` while handling a test request is
+  captured per thread, so it works with parallel tests too. If the test passes with an
+  error response (status 400 or more), as when the purpose of the test is to verify the
+  error, the captured stack traces go to `<failures>/<test>.stderr` and the test line names
+  the file. Otherwise they are printed after the result of the test. Output from other
+  threads, such as tasks started by the handler, is not captured.
 
 ## 3. Source overview
 

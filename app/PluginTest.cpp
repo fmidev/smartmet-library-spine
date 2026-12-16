@@ -371,8 +371,95 @@ std::string test_headers_prefix(const std::string& test_headers,
 }
 
 // Number of passed tests which verified an error response. The handlers usually log a
-// stack trace for such requests, which looks alarming in the test printout.
+// stack trace for such requests, see ThreadStreamBuf.
 std::atomic<int> num_expected_errors{0};
+
+// ----------------------------------------------------------------------
+// Capturing what a handler writes to std::cerr and std::clog
+//
+// The handlers log the exceptions of failed requests to std::cerr. For tests which
+// expect an error response the stack traces are only noise that hides real problems,
+// so the output of each request is captured and written to a file instead when the
+// test passes. Since the tests run in parallel, the capture is per thread: a thread
+// which is not capturing (the Reactor's own threads, tasks started by the handlers)
+// writes to the original stream buffer as before.
+//
+// The buffer has no put area: every write goes directly to the capturing thread's
+// string or to the original buffer, so the threads share no mutable state here.
+// ----------------------------------------------------------------------
+
+thread_local std::string* captured_output = nullptr;
+
+class ThreadStreamBuf final : public std::streambuf
+{
+ public:
+  explicit ThreadStreamBuf(std::streambuf* original) : mOriginal(original) {}
+
+ protected:
+  int_type overflow(int_type ch) override
+  {
+    if (traits_type::eq_int_type(ch, traits_type::eof()))
+      return traits_type::not_eof(ch);
+    if (captured_output)
+    {
+      captured_output->push_back(traits_type::to_char_type(ch));
+      return ch;
+    }
+    return mOriginal->sputc(traits_type::to_char_type(ch));
+  }
+
+  std::streamsize xsputn(const char* s, std::streamsize n) override
+  {
+    if (captured_output)
+    {
+      captured_output->append(s, n);
+      return n;
+    }
+    return mOriginal->sputn(s, n);
+  }
+
+  int sync() override { return captured_output ? 0 : mOriginal->pubsync(); }
+
+ private:
+  std::streambuf* mOriginal;
+};
+
+// Install the capturing buffers once, before the Reactor starts any threads. They are
+// never removed nor destroyed, since threads still running at exit may write to the
+// streams.
+void install_output_capture()
+{
+  static const bool installed = []()
+  {
+    // NOLINTBEGIN(cppcoreguidelines-owning-memory): intentionally never destroyed
+    std::cerr.rdbuf(new ThreadStreamBuf(std::cerr.rdbuf()));
+    std::clog.rdbuf(new ThreadStreamBuf(std::clog.rdbuf()));
+    // NOLINTEND(cppcoreguidelines-owning-memory)
+    return true;
+  }();
+  (void)installed;
+}
+
+// Captures the output of the current thread for the lifetime of the object
+class OutputCapture
+{
+ public:
+  OutputCapture() : mPrevious(captured_output) { captured_output = &mText; }
+  ~OutputCapture() { captured_output = mPrevious; }
+  OutputCapture(const OutputCapture&) = delete;
+  OutputCapture& operator=(const OutputCapture&) = delete;
+
+  // Stop capturing and return the captured text
+  std::string release()
+  {
+    captured_output = mPrevious;
+    return std::move(mText);
+  }
+
+ private:
+  std::string mText;
+  std::string* mPrevious;
+};
 
 // Is the response JSON (application/json, application/geo+json etc)?
 bool is_json_response(const SmartMet::Spine::HTTP::Response& response)
@@ -413,6 +500,7 @@ int PluginTest::run(SmartMet::Spine::Options& options, const PreludeFunction& pr
     options.port = 0;
 
     std::atomic<int> num_failed{0};
+    install_output_capture();
     options.parseConfig();
     SmartMet::Spine::Reactor reactor(options);
     reactor.init();
@@ -482,8 +570,8 @@ int PluginTest::run(SmartMet::Spine::Options& options, const PreludeFunction& pr
     {
       std::cout << "\n*** " << num_expected_errors << " passed test"
                 << (num_expected_errors == 1 ? "" : "s")
-                << " verified an error response: the exceptions logged above for the tests\n"
-                << "*** marked '(expected error response NNN)' are expected and not failures\n";
+                << " verified an error response. What the handlers logged for them is in\n"
+                << "*** the files named on their lines, '" << mFailDir << "/<test>.stderr'\n";
     }
 
     if (num_failed > 0)
@@ -616,14 +704,25 @@ bool PluginTest::run_query(const fs::path& fn,
     return true;
   }
 
-  view->handle(reactor, request, response);
+  // Capture what the handler logs, including while streaming the content
+  OutputCapture capture;
+  std::string result;
+  try
+  {
+    view->handle(reactor, request, response);
+    result = format_response(response, request.getMethod());
+  }
+  catch (...)
+  {
+    out << '\n' << ba::trim_right_copy(capture.release());
+    throw;
+  }
+  const std::string logged = capture.release();
 
   const auto done_time = std::chrono::system_clock::now();
   const auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(done_time - start_time)
                             .count();
   const std::string time_str = fmt::format("{:6.3f}", 0.001*duration);
-
-  std::string result = format_response(response, request.getMethod());
 
   // Optionally validate the status and selected headers too: a request header
   // "X-Test-Headers: Content-Type,Link" prepends the response status and the listed
@@ -645,12 +744,29 @@ bool PluginTest::run_query(const fs::path& fn,
 
   const bool ok = validate_result(fn, result, json_pos, time_str, out, colors);
 
-  // Make it obvious that an error logged by the handler was the purpose of the test
+  // What the handler logged for an expected error response goes to a file, so that
+  // the stack traces do not hide real problems. Otherwise the log is printed after
+  // the result of the test.
+  const fs::path log_fn = fs::path(mFailDir) / (fn.native() + ".stderr");
   const auto status = static_cast<int>(response.getStatus());
   if (ok && status >= 400)
   {
     ++num_expected_errors;
-    out << "  (expected error response " << status << ")";
+    out << "  (expected error response " << status;
+    if (!logged.empty())
+    {
+      fs::create_directories(log_fn.parent_path());
+      put_file_contents(log_fn, logged);
+      out << ", log in '" << log_fn.string() << "'";
+    }
+    out << ")";
+  }
+  else
+  {
+    std::error_code ec;
+    fs::remove(log_fn, ec);  // from an earlier run
+    if (!logged.empty())
+      out << '\n' << ba::trim_right_copy(logged);
   }
 
   return ok;
