@@ -1,7 +1,9 @@
 # what=changelog lists the changelog entries of the loaded SmartMet packages
 # newest first. The entries depend on the installed packages, so only the
-# structure is validated. days=0 lists all entries, so that the installed
-# SmartMet libraries always have some.
+# structure is validated. days=0 lists all entries, so that the package
+# always has some. The listing is limited to macgyver, which is always loaded
+# from its RPM: with all SmartMet packages installed the full listing is so
+# long that matching it runs out of the stack space of boost::regex.
 
 (?(DEFINE)
   (?<str>    "(?:[^"\\]|\\.)*" )
