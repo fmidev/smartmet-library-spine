@@ -99,6 +99,7 @@ BOOST_AUTO_TEST_CASE(limit_rises_under_load_after_start_and_drops_later)
   // The start limit is reached
 
   insert(reactor, keys, start_limit - 1);
+  BOOST_CHECK_EQUAL(reactor.activeRequestCount(), keys.size());
   CHECK_LOAD(reactor, keys, false, "the start limit has not been reached");
   insert(reactor, keys, 1);
   CHECK_LOAD(reactor, keys, true, "the start limit has been reached");
@@ -147,5 +148,6 @@ BOOST_AUTO_TEST_CASE(limit_rises_under_load_after_start_and_drops_later)
   }
 
   remove(reactor, keys, keys.size());
+  BOOST_CHECK_EQUAL(reactor.activeRequestCount(), 0U);
   CHECK_LOAD(reactor, keys, false, "no requests are active");
 }
