@@ -83,6 +83,8 @@ class Reactor final : public ContentHandlerMap
   ActiveRequests::Requests getActiveRequests() const;
   // Check for foreground work without copying request headers and bodies.
   std::size_t activeRequestCount() const { return itsActiveRequests.size(); }
+  // Detect requests that started and finished between two idle samples.
+  std::size_t completedRequestCount() const { return itsActiveRequests.counter(); }
   std::size_t insertActiveRequest(const HTTP::Request& theRequest);
   void removeActiveRequest(std::size_t theKey, HTTP::Status theStatusCode);
 

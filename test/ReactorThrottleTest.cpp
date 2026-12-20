@@ -147,7 +147,9 @@ BOOST_AUTO_TEST_CASE(limit_rises_under_load_after_start_and_drops_later)
     }
   }
 
+  const auto expected = reactor.completedRequestCount() + keys.size();
   remove(reactor, keys, keys.size());
+  BOOST_CHECK_EQUAL(reactor.completedRequestCount(), expected);
   BOOST_CHECK_EQUAL(reactor.activeRequestCount(), 0U);
   CHECK_LOAD(reactor, keys, false, "no requests are active");
 }
