@@ -40,6 +40,7 @@ endif
 # Common library compiling template
 
 LIBS += $(PREFIX_LDFLAGS) \
+	-lsmartmet-gis \
 	-lsmartmet-newbase \
 	-lsmartmet-macgyver \
 	-ldouble-conversion \

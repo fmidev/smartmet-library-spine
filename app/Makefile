@@ -12,6 +12,7 @@ DEFINES = -DUNIX -D_REENTRANT
 
 LIBS +=	\
 	-lsmartmet-macgyver \
+	-lsmartmet-gis \
 	-lsmartmet-newbase \
 	-lboost_thread \
 	-lboost_program_options \

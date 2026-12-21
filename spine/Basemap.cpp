@@ -1,5 +1,6 @@
 #include "Basemap.h"
 #include <fmt/format.h>
+#include <gis/GdalRegister.h>
 #include <json/writer.h>
 #include <macgyver/Exception.h>
 #include <algorithm>
@@ -95,7 +96,7 @@ std::string encodeLayer(const BasemapLayerSource& source, bool polygons, int sca
     return out + "]";
 
   // The drivers may not be registered yet when the catalog is created
-  GDALAllRegister();
+  Fmi::gdalRegisterAll();
   std::unique_ptr<GDALDataset> ds(static_cast<GDALDataset*>(GDALOpenEx(
       source.source.c_str(), GDAL_OF_VECTOR | GDAL_OF_READONLY, nullptr, nullptr, nullptr)));
   if (!ds)

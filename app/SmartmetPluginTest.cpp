@@ -10,7 +10,7 @@
 #include <csignal>
 #include <unistd.h>
 #include <fontconfig/fontconfig.h>
-#include <gdal.h>
+#include <gis/GdalRegister.h>
 
 using namespace std;
 
@@ -152,7 +152,7 @@ int main(int argc, char* argv[])
 
     po::options_description desc("Allowed options");
 
-    GDALAllRegister();
+    Fmi::gdalRegisterAll();
 
     // clang-format off
     desc.add_options()
