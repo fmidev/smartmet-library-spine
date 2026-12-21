@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-library-%{DIRNAME}
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
-Version: 26.12.14
+Version: 26.12.21
 Release: 1%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
@@ -50,7 +50,7 @@ BuildRequires: make
 BuildRequires: mariadb-devel
 BuildRequires: fontconfig-devel
 BuildRequires: rpm-build
-BuildRequires: smartmet-library-gis-devel >= 26.12.3
+BuildRequires: smartmet-library-gis-devel >= 26.12.21-2
 BuildRequires: smartmet-library-macgyver-devel >= 26.12.11
 BuildRequires: smartmet-library-newbase-devel >= 26.12.3
 BuildRequires: smartmet-utils-devel >= 26.9.3
@@ -100,7 +100,7 @@ Requires: libicu
 Requires: smartmet-uplot
 Requires: libbacktrace
 Requires: double-conversion
-Requires: smartmet-library-gis >= 26.12.3
+Requires: smartmet-library-gis >= 26.12.21-2
 Requires: smartmet-library-macgyver >= 26.12.11
 Requires: smartmet-library-newbase >= 26.12.3
 Requires: smartmet-timezones >= 24.5.27
@@ -125,7 +125,7 @@ Group: SmartMet/Development
 Requires: %{smartmet_boost}-devel
 Requires: dtl
 Requires: smartmet-library-macgyver-devel >= 26.12.11
-Requires: smartmet-library-gis-devel >= 26.12.3
+Requires: smartmet-library-gis-devel >= 26.12.21-2
 Requires: smartmet-library-newbase-devel >= 26.12.3
 Requires: libconfig17-devel
 Requires: %{SPECNAME} = %{version}-%{release}
@@ -176,6 +176,10 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Mon Dec 21 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.21-1.fmi
+- Register the GDAL drivers through Fmi::gdalRegisterAll(): concurrent GDALAllRegister() calls from parallel engine and plugin threads corrupted the heap
+- Link with smartmet-library-gis for it
+
 * Mon Dec 14 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.14-1.fmi
 - Let the active requests limit rise under load after the start
 
