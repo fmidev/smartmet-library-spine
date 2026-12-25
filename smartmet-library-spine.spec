@@ -4,7 +4,7 @@
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
 Version: 26.12.25
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
 URL: https://github.com/fmidev/smartmet-library-spine
@@ -176,6 +176,10 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Fri Dec 25 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.25-2.fmi
+- Serialized POST requests keep the URL parameters when the body is not a form
+- Added Reactor::tryGetActiveRequests(), which does not wait for the lock
+
 * Fri Dec 25 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.25-1.fmi
 - Added Reactor::completedRequestCount(), which tells how many requests have completed
 

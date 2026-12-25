@@ -1,6 +1,7 @@
 #include "ActiveRequests.h"
 #include "FmiApiKey.h"
 #include <macgyver/StringConversion.h>
+#include <mutex>
 #include <optional>
 #include <ostream>
 #include <string>
@@ -51,6 +52,22 @@ ActiveRequests::Requests ActiveRequests::requests() const
   WriteLock lock(itsMutex);
   auto ret = itsRequests;
   return ret;
+}
+
+// ----------------------------------------------------------------------
+/*!
+ * \brief Return information on active requests if it is available without waiting
+ *
+ * For handlers which may be called while the thread already holds the lock.
+ */
+// ----------------------------------------------------------------------
+
+std::optional<ActiveRequests::Requests> ActiveRequests::tryRequests() const
+{
+  WriteLock lock(itsMutex, std::try_to_lock);
+  if (!lock.owns_lock())
+    return std::nullopt;
+  return itsRequests;
 }
 
 // ----------------------------------------------------------------------

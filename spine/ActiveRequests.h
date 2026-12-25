@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <iosfwd>
 #include <map>
+#include <optional>
 
 namespace SmartMet
 {
@@ -44,6 +45,8 @@ class ActiveRequests
   std::size_t insert(const HTTP::Request& theRequest);
   void remove(std::size_t theKey);
   Requests requests() const;
+  // Does not wait: empty if another call is in progress, possibly in this very thread
+  std::optional<Requests> tryRequests() const;
   std::size_t size() const;
   std::size_t counter() const;  // how many requests have completed
 

@@ -473,12 +473,8 @@ void postwitharguments()
       "POST /test/server?foo1=bar&foor2=baz HTTP/1.0\r\nContent-Length: 11\r\nContent-Type: "
       "text/ascii\r\nFrom: tuomo.lauri@fmi.fi\r\nUser-Agent: FakeBrowser\r\n\r\nBodyContent";
 
-  std::string correct =
-      "POST /test/server HTTP/1.0\r\nContent-Length: 11\r\nContent-Type: text/ascii\r\nFrom: "
-      "tuomo.lauri@fmi.fi\r\nUser-Agent: FakeBrowser\r\n\r\nBodyContent";  // Get-like parameters
-                                                                           // are ignored since they
-                                                                           // can conflict with body
-                                                                           // content
+  // The parameters of the URL stay in the URL, the body is not a form
+  const std::string& correct = request;
 
   auto req = SmartMet::Spine::HTTP::parseRequest(request);
 

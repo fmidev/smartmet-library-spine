@@ -764,8 +764,9 @@ std::string Request::toString() const
           }
           else
           {
-            // In case POST-message without form encoding, parameters are ignored
-            // and the body content must be placed explicitly
+            // The body has been given explicitly, hence the parameters are from the URL
+            ret += '?';
+            appendUrlEncodedParameters(ret, itsParameters);
             body = itsContent;
           }
 

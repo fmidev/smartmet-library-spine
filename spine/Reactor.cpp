@@ -642,6 +642,11 @@ ActiveRequests::Requests Reactor::getActiveRequests() const
   return itsActiveRequests.requests();
 }
 
+std::optional<ActiveRequests::Requests> Reactor::tryGetActiveRequests() const
+{
+  return itsActiveRequests.tryRequests();
+}
+
 // ----------------------------------------------------------------------
 /*!
  * \brief Add a new active request

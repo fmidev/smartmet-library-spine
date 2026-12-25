@@ -34,6 +34,7 @@
 #include <list>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <type_traits>
@@ -81,6 +82,8 @@ class Reactor final : public ContentHandlerMap
   // Monitoring active requests
 
   ActiveRequests::Requests getActiveRequests() const;
+  // Does not wait for the lock of the requests, empty if it is not available
+  std::optional<ActiveRequests::Requests> tryGetActiveRequests() const;
   // Check for foreground work without copying request headers and bodies.
   std::size_t activeRequestCount() const { return itsActiveRequests.size(); }
   // Detect requests that started and finished between two idle samples.
