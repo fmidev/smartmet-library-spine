@@ -9,6 +9,7 @@
 #include <string>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 namespace HTTPTest
 {
@@ -1633,6 +1634,100 @@ void parse_one_chunked_body()
   TEST_PASSED();
 }
 
+// Reading in pieces gives the same requests as parsing the whole buffer
+void request_reader_pieces()
+{
+  using SmartMet::Spine::HTTP::ParsingStatus;
+
+  const std::string head = "POST /a?x=1 HTTP/1.1\r\nHost: h\r\n";
+  const std::string form = "Content-Type: application/x-www-form-urlencoded\r\n";
+  const std::string chunked = "Transfer-Encoding: chunked\r\n\r\n";
+
+  const std::vector<std::string> buffers = {
+      "GET /a HTTP/1.1\r\nHost: h\r\n\r\nGET /b HTTP/1.1\r\nHost: h\r\n\r\n",
+      head + "Content-Length: 5\r\n\r\nhelloGET /next HTTP/1.1\r\n\r\n",
+      head + "Content-Length: 0\r\n\r\nGET /next HTTP/1.1\r\n\r\n",
+      head + form + "Content-Length: 7\r\n\r\ny=2&z=3",
+      head + chunked + "5\r\nhello\r\n6;e=1\r\n worl\r\r\n0\r\n\r\nGET /next HTTP/1.1\r\n\r\n",
+      head + chunked + "5\r\n\r\n\r\n\r\r\n0\r\nX-Trailer: v\r\nY: w\r\n\r\nGET /n HTTP/1.1\r\n\r\n",
+      head + form + chunked + "3\r\ny=2\r\n4\r\n&z=3\r\n0\r\n\r\n",
+      head + chunked + "0\r\n\r\n",
+      // Errors
+      head + chunked + "5\r\nhelloXX0\r\n\r\n",
+      head + chunked + "\r\n",
+      head + chunked + "zz\r\n",
+      head + "Content-Length: 5\r\n" + chunked + "0\r\n\r\n",
+      head + "Content-Length: +5\r\n\r\nhello",
+      head + "Transfer-Encoding: gzip\r\n\r\nhello",
+      "NOSUCH /a HTTP/1.1\r\nHost: h\r\n\r\n",
+      "this is not a request\r\n\r\n"};
+
+  for (const auto& input : buffers)
+  {
+    // The requests in the buffer and the final status
+    const auto describeAll = [&input](std::size_t step)
+    {
+      SmartMet::Spine::HTTP::RequestReader reader;
+      std::string out;
+      std::string buffer;
+      std::size_t pos = 0;
+      while (pos < input.size())
+      {
+        buffer.append(input, pos, step);
+        pos += step;
+        while (!buffer.empty())
+        {
+          auto res = reader.read(buffer);
+          if (res.status == ParsingStatus::FAILED)
+            return out + "FAILED";
+          if (res.status == ParsingStatus::INCOMPLETE)
+            break;
+          out += res.request->toString() + "|" + res.request->getContent() + "|";
+          buffer.erase(0, res.consumed);
+        }
+      }
+      return out + "left:" + buffer;
+    };
+
+    // parseOneRequest called for the whole buffer
+    std::string expected;
+    std::string rest = input;
+    while (!rest.empty())
+    {
+      auto res = SmartMet::Spine::HTTP::parseOneRequest(rest);
+      if (res.status != ParsingStatus::COMPLETE)
+        break;
+      expected += res.request->toString() + "|" + res.request->getContent() + "|";
+      rest.erase(0, res.consumed);
+    }
+    const bool failed = (!rest.empty() && SmartMet::Spine::HTTP::parseOneRequest(rest).status ==
+                                              ParsingStatus::FAILED);
+    expected += (failed ? "FAILED" : "left:" + rest);
+
+    for (std::size_t step = 1; step <= input.size(); step++)
+    {
+      const auto result = describeAll(step);
+      if (result != expected)
+        TEST_FAILED("Pieces of " + std::to_string(step) + " bytes of\n" + input + "\ngave\n" + result +
+                    "\ninstead of\n" + expected);
+    }
+  }
+
+  // The header section is known to be complete before the body is
+  SmartMet::Spine::HTTP::RequestReader reader;
+  std::string buffer = head + "Content-Length: 5\r\n\r";
+  if (reader.read(buffer).status != ParsingStatus::INCOMPLETE || reader.headComplete())
+    TEST_FAILED("The header section should be incomplete");
+  buffer += "\nhell";
+  if (reader.read(buffer).status != ParsingStatus::INCOMPLETE || !reader.headComplete())
+    TEST_FAILED("The header section should be complete");
+  buffer += "o";
+  if (reader.read(buffer).status != ParsingStatus::COMPLETE || reader.headComplete())
+    TEST_FAILED("The request should be complete");
+
+  TEST_PASSED();
+}
+
 void parse_one_chunked_with_extension_and_trailer()
 {
   const std::string buffer =
@@ -2120,6 +2215,7 @@ class tests : public tframe::tests
     TEST(parse_one_optional_whitespace);
     TEST(parse_one_urlencoded_post);
     TEST(parse_one_garbled_head);
+    TEST(request_reader_pieces);
     TEST(base64_data_url_with_plus);
     TEST(urldecode_invalid_hex);
     TEST(stock_reply_length_required);

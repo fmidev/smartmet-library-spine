@@ -3,8 +3,8 @@
 %define SPECNAME smartmet-library-%{DIRNAME}
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
-Version: 26.12.25
-Release: 2%{?dist}.fmi
+Version: 26.12.26
+Release: 1%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
 URL: https://github.com/fmidev/smartmet-library-spine
@@ -176,6 +176,9 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Sat Dec 26 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.26-1.fmi
+- Added HTTP::RequestReader, which reads a request arriving in pieces without starting over for each piece
+
 * Fri Dec 25 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.25-2.fmi
 - Serialized POST requests keep the URL parameters when the body is not a form
 - Added Reactor::tryGetActiveRequests(), which does not wait for the lock

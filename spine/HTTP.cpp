@@ -1692,47 +1692,42 @@ bool parseChunkSize(const std::string& field, std::size_t& chunkSize)
   return chunkSize <= max_chunk_size;
 }
 
-// Skip the trailer field lines of a chunked body up to the blank line that ends the message
-ParsingStatus skipChunkedTrailer(const std::string& buffer, std::size_t pos, std::size_t& consumed)
+// Find the end of a line starting at `pos`. If it has not arrived yet, `scanned` remembers how
+// far the buffer has been searched, so that the next call does not start over.
+std::size_t findLineEnd(const std::string& buffer, std::size_t pos, std::size_t& scanned)
 {
-  while (true)
-  {
-    const std::size_t eol = buffer.find("\r\n", pos);
-    if (eol == std::string::npos)
-      return ParsingStatus::INCOMPLETE;
-
-    if (eol == pos)
-    {
-      consumed = pos + 2;
-      return ParsingStatus::COMPLETE;
-    }
-
-    pos = eol + 2;
-  }
+  const std::size_t eol = buffer.find("\r\n", std::max(pos, scanned));
+  if (eol == std::string::npos && !buffer.empty())
+    scanned = buffer.size() - 1;  // the last byte may be the CR
+  return eol;
 }
 
-// Decode a chunked message body starting at `start`.
+// Progress of decoding a chunked message body. Everything before `pos` has been handled, so the
+// decoding continues from there when more data has arrived.
+struct ChunkedBody
+{
+  std::size_t pos = 0;      // next chunk header, or trailer line after the last chunk
+  std::size_t scanned = 0;  // see findLineEnd
+  bool trailer = false;     // last chunk seen
+  std::string body;         // concatenated chunk data
+};
+
+// Decode a chunked message body.
 //
 // On COMPLETE, `body` holds the concatenated chunk data with the framing
-// removed and `consumed` points just past the trailer section, i.e. at the
+// removed and `pos` points just past the trailer section, i.e. at the
 // first byte of the next message.
-ParsingStatus decodeChunkedBody(const std::string& buffer,
-                                std::size_t start,
-                                std::string& body,
-                                std::size_t& consumed)
+ParsingStatus decodeChunkedBody(const std::string& buffer, ChunkedBody& state)
 {
-  std::size_t pos = start;
-  body.clear();
-
   // Chunks, until the zero-sized one
-  while (true)
+  while (!state.trailer)
   {
-    const std::size_t eol = buffer.find("\r\n", pos);
+    const std::size_t eol = findLineEnd(buffer, state.pos, state.scanned);
     if (eol == std::string::npos)
       return ParsingStatus::INCOMPLETE;
 
     // chunk-size [ ";" chunk-ext ]
-    std::string field = buffer.substr(pos, eol - pos);
+    std::string field = buffer.substr(state.pos, eol - state.pos);
     const std::size_t ext = field.find(';');
     if (ext != std::string::npos)
       field.resize(ext);
@@ -1745,26 +1740,44 @@ ParsingStatus decodeChunkedBody(const std::string& buffer,
     if (!parseChunkSize(field, chunkSize))
       return ParsingStatus::FAILED;
 
-    pos = eol + 2;
+    const std::size_t data = eol + 2;
 
     if (chunkSize == 0)
-      break;  // Last chunk; the trailer section follows
+    {
+      // Last chunk; the trailer section follows
+      state.trailer = true;
+      state.pos = data;
+      break;
+    }
 
     // chunk-data CRLF
-    if (buffer.size() < pos + chunkSize + 2)
+    if (buffer.size() < data + chunkSize + 2)
+    {
+      state.scanned = eol;  // the chunk header is read again, but not searched for
       return ParsingStatus::INCOMPLETE;
-    if (buffer.compare(pos + chunkSize, 2, "\r\n") != 0)
+    }
+    if (buffer.compare(data + chunkSize, 2, "\r\n") != 0)
       return ParsingStatus::FAILED;
 
-    body.append(buffer, pos, chunkSize);
-    pos += chunkSize + 2;
+    state.body.append(buffer, data, chunkSize);
+    state.pos = data + chunkSize + 2;
   }
 
   // Trailer section: field lines up to the blank line that ends the message.
   // The fields themselves are dropped - nothing downstream reads trailers, and
   // silently merging them into the header map would let a sender append headers
   // that the framing checks above have already been made on.
-  return skipChunkedTrailer(buffer, pos, consumed);
+  while (true)
+  {
+    const std::size_t eol = findLineEnd(buffer, state.pos, state.scanned);
+    if (eol == std::string::npos)
+      return ParsingStatus::INCOMPLETE;
+
+    const bool blank = (eol == state.pos);
+    state.pos = eol + 2;
+    if (blank)
+      return ParsingStatus::COMPLETE;
+  }
 }
 
 // Find the framing headers, false if they are repeated with conflicting values
@@ -1792,105 +1805,136 @@ bool findFramingHeaders(const std::vector<StringPair>& theHeaders,
   return true;
 }
 
-// Read the body of a request framed by the given headers. On COMPLETE `body` holds the body
-// and `consumed` points just past it.
-ParsingStatus readRequestBody(const std::string& buffer,
-                              std::size_t headEnd,
-                              const std::optional<std::string>& contentLengthField,
-                              const std::optional<std::string>& transferEncodingField,
-                              std::string& body,
-                              std::size_t& consumed)
+}  // namespace
+
+// Progress of reading one request
+struct RequestReader::State
 {
+  std::size_t scanned = 0;    // no end of the header section starts before this
+  bool headComplete = false;  // the members below are set
+  RawRequestHead head;
+  std::size_t headEnd = 0;
+  std::optional<std::string> contentLengthField;
+  std::optional<std::string> transferEncodingField;
+  std::size_t contentLength = 0;
+  ChunkedBody chunked;
+
+  ParsingStatus readHead(const std::string& buffer);
+  ParsingStatus readBody(const std::string& buffer, std::string& body, std::size_t& consumed);
+};
+
+// Read the header section and decide the framing of the body. Any status but COMPLETE and
+// INCOMPLETE is a framing problem: the end of the message cannot be determined, so the caller
+// must answer 400 and close rather than guess.
+ParsingStatus RequestReader::State::readHead(const std::string& buffer)
+{
+  if (buffer.find("\r\n\r\n", scanned) == std::string::npos)
+  {
+    // The terminating CRLFCRLF has not arrived yet, but its beginning may have
+    scanned = buffer.size() - std::min<std::size_t>(buffer.size(), 3);
+    return ParsingStatus::INCOMPLETE;
+  }
+
+  RequestHeadParser<std::string::const_iterator> parser;
+  auto startIt = buffer.begin();
+  if (!qi::parse(startIt, buffer.end(), parser, head))
+    return ParsingStatus::FAILED;  // genuinely garbled
+
+  headEnd = static_cast<std::size_t>(std::distance(buffer.begin(), startIt));
+
+  // Repeated Content-Length or Transfer-Encoding fields, and the two of them
+  // together, are the classic ways of getting a proxy and an origin server to
+  // disagree on where one request ends and the next begins. Rather than
+  // applying the precedence rules and hoping the proxy applies the same ones,
+  // every such message is rejected (RFC 9112 6.3).
+  if (!findFramingHeaders(head.headers, contentLengthField, transferEncodingField))
+    return ParsingStatus::FAILED;  // conflicting lengths or transfer codings
+
+  if (contentLengthField && transferEncodingField)
+    return ParsingStatus::FAILED;  // both framings present
+
   if (transferEncodingField)
   {
     // Only the chunked coding can be decoded here. Anything else (gzip, or a
     // coding list ending in something other than chunked) would leave a body
     // this parser cannot delimit, so the message is rejected rather than
     // guessed at.
-    std::string coding = *transferEncodingField;
-    boost::algorithm::to_lower(coding);
-    if (coding != "chunked")
+    if (!boost::algorithm::iequals(*transferEncodingField, "chunked"))
       return ParsingStatus::FAILED;
-
-    return decodeChunkedBody(buffer, headEnd, body, consumed);
+    chunked.pos = headEnd;
   }
 
-  if (contentLengthField)
-  {
-    std::size_t declaredLength = 0;
-    if (!parseContentLength(*contentLengthField, declaredLength))
-      return ParsingStatus::FAILED;  // not a plain decimal number
+  if (contentLengthField && !parseContentLength(*contentLengthField, contentLength))
+    return ParsingStatus::FAILED;  // not a plain decimal number
 
-    if (buffer.size() - headEnd < declaredLength)
-      return ParsingStatus::INCOMPLETE;
-
-    body = buffer.substr(headEnd, declaredLength);
-    consumed = headEnd + declaredLength;
-  }
-  // else: no framing header, so the request has no body (RFC 9112 6). Note
-  // that this is where parseRequest() would have taken the whole rest of the
-  // buffer instead, swallowing any pipelined request that followed.
-
+  headComplete = true;
   return ParsingStatus::COMPLETE;
 }
-}  // namespace
 
-RequestParseResult parseOneRequest(const std::string& buffer)
+// Read the body. On COMPLETE `body` holds it and `consumed` points just past it.
+ParsingStatus RequestReader::State::readBody(const std::string& buffer,
+                                             std::string& body,
+                                             std::size_t& consumed)
+{
+  if (transferEncodingField)
+  {
+    const auto status = decodeChunkedBody(buffer, chunked);
+    if (status == ParsingStatus::COMPLETE)
+    {
+      body = std::move(chunked.body);
+      consumed = chunked.pos;
+    }
+    return status;
+  }
+
+  // With no framing header the request has no body (RFC 9112 6). Note
+  // that this is where parseRequest() would have taken the whole rest of the
+  // buffer instead, swallowing any pipelined request that followed.
+  if (buffer.size() - headEnd < contentLength)
+    return ParsingStatus::INCOMPLETE;
+
+  body = buffer.substr(headEnd, contentLength);
+  consumed = headEnd + contentLength;
+  return ParsingStatus::COMPLETE;
+}
+
+RequestReader::RequestReader() : itsState(std::make_unique<State>()) {}
+RequestReader::~RequestReader() = default;
+
+bool RequestReader::headComplete() const
+{
+  return itsState->headComplete;
+}
+
+RequestParseResult RequestReader::read(const std::string& buffer)
 {
   try
   {
     RequestParseResult result;
 
-    // Every early return below is a framing problem: the end of the message
-    // cannot be determined, so the caller must answer 400 and close rather than
-    // guess. Start from FAILED so no rejection path can fall through as a short
+    // Start from FAILED so no rejection path can fall through as a short
     // read, and set the other two outcomes explicitly.
     result.status = ParsingStatus::FAILED;
 
-    RequestHeadParser<std::string::const_iterator> parser;
-    RawRequestHead target;
-
-    auto startIt = buffer.begin();
-    auto stopIt = buffer.end();
-
-    if (!qi::parse(startIt, stopIt, parser, target))
-    {
-      // The head did not parse. If the terminating CRLFCRLF has not arrived yet
-      // this is simply a short read; if it has, the head is genuinely garbled.
-      result.status = buffer.find("\r\n\r\n") == std::string::npos ? ParsingStatus::INCOMPLETE
-                                                                   : ParsingStatus::FAILED;
-      return result;
-    }
-
-    const auto headEnd = static_cast<std::size_t>(std::distance(buffer.begin(), startIt));
-
-    // ---- Framing headers -------------------------------------------------
-    //
-    // Repeated Content-Length or Transfer-Encoding fields, and the two of them
-    // together, are the classic ways of getting a proxy and an origin server to
-    // disagree on where one request ends and the next begins. Rather than
-    // applying the precedence rules and hoping the proxy applies the same ones,
-    // every such message is rejected (RFC 9112 6.3).
-    std::optional<std::string> contentLengthField;
-    std::optional<std::string> transferEncodingField;
-
-    if (!findFramingHeaders(target.headers, contentLengthField, transferEncodingField))
-      return result;  // FAILED: conflicting lengths or transfer codings
-
-    if (contentLengthField && transferEncodingField)
-      return result;  // FAILED: both framings present
-
-    // ---- Body ------------------------------------------------------------
     std::string body;
-    std::size_t consumed = headEnd;
+    std::size_t consumed = 0;
 
-    const ParsingStatus status = readRequestBody(
-        buffer, headEnd, contentLengthField, transferEncodingField, body, consumed);
-    if (status != ParsingStatus::COMPLETE)
+    auto status = (itsState->headComplete ? ParsingStatus::COMPLETE : itsState->readHead(buffer));
+    if (status == ParsingStatus::COMPLETE)
+      status = itsState->readBody(buffer, body, consumed);
+
+    if (status == ParsingStatus::INCOMPLETE)
     {
       result.status = status;
       return result;
     }
+
+    // The message ends here one way or the other, the next call starts a new one
+    const auto state = std::exchange(itsState, std::make_unique<State>());
+    if (status != ParsingStatus::COMPLETE)
+      return result;
+
+    const auto& target = state->head;
 
     // ---- Method ----------------------------------------------------------
     auto requested_method = requestMethod(target.type, true);
@@ -1925,7 +1969,7 @@ RequestParseResult parseOneRequest(const std::string& buffer)
 
     // A decoded chunked body is delivered as an ordinary one, so the handler
     // never sees chunk framing and the length now matches what it was given.
-    if (transferEncodingField)
+    if (state->transferEncodingField)
     {
       headerMap.erase("Transfer-Encoding");
       headerMap.insert(std::make_pair("Content-Length", Fmi::to_string(body.size())));
@@ -1945,6 +1989,11 @@ RequestParseResult parseOneRequest(const std::string& buffer)
   {
     throw Fmi::Exception::Trace(BCP, "Operation failed!");
   }
+}
+
+RequestParseResult parseOneRequest(const std::string& buffer)
+{
+  return RequestReader().read(buffer);
 }
 
 // The following does not parse response body, since it can be arbitrarily large

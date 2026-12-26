@@ -1201,6 +1201,45 @@ RequestParseResult parseOneRequest(const std::string& buffer);
 
 // ----------------------------------------------------------------------
 /*!
+ * \brief Read requests from a connection buffer as the data arrives
+ *
+ * Gives the same results as calling parseOneRequest() each time more data has
+ * arrived, but remembers what has already been handled: the header section is
+ * parsed once, and a chunked body is decoded chunk by chunk. The amount of work
+ * hence depends on the size of the request only, not on the number of pieces
+ * it arrives in.
+ */
+// ----------------------------------------------------------------------
+
+class RequestReader
+{
+ public:
+  RequestReader();
+  ~RequestReader();
+  RequestReader(const RequestReader&) = delete;
+  RequestReader& operator=(const RequestReader&) = delete;
+  RequestReader(RequestReader&&) = delete;
+  RequestReader& operator=(RequestReader&&) = delete;
+
+  /*!
+   * \brief Read one request from the start of the buffer
+   *
+   * As long as the status is INCOMPLETE the caller may only append to the
+   * buffer before the next call. After any other status the next call starts
+   * reading a new request from the start of the buffer.
+   */
+  RequestParseResult read(const std::string& buffer);
+
+  /// True if the header section of an incomplete request has been read
+  bool headComplete() const;
+
+ private:
+  struct State;
+  std::unique_ptr<State> itsState;
+};
+
+// ----------------------------------------------------------------------
+/*!
  * \brief Parse HTTP response from std::string. Returns a ParsingStatus and pointer to the parsed
  * response.
  * Does not parse response body, since it can be arbitrarily large. Response body must be handled
