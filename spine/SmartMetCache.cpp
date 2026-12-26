@@ -149,10 +149,17 @@ void SmartMetCache::operateFileCache()
 
       theLock.unlock();  // No longer operating on the stack.
 
-      // This also performs filecache cleanup if needed
-      itsFileCache->insert(back.first, *back.second);
-
-      // Above might fail, but so what. Show must go on.
+      // This also performs filecache cleanup if needed. A failure must not end the thread,
+      // since nothing would then empty the queue.
+      try
+      {
+        itsFileCache->insert(back.first, *back.second);
+      }
+      catch (...)
+      {
+        Fmi::Exception exception(BCP, "Writing to the file cache failed!", nullptr);
+        std::cerr << exception.getStackTrace();
+      }
 
       theLock.lock();
     }

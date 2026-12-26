@@ -233,6 +233,42 @@ void cache_in_async_task()
   TEST_PASSED();
 }
 
+// A failing write must not end the thread which writes evicted entries to the file cache
+void failing_write()
+{
+  namespace fs = std::filesystem;
+  const fs::path dir = fs::temp_directory_path() / ("spine_failing_write_" + std::to_string(getpid()));
+  fs::create_directories(dir);
+
+  bool written = false;
+  {
+    SmartMet::Spine::SmartMetCache cache(8, 100000, dir);
+
+    // Entries cannot be written when the cache directory is missing
+    fs::remove_all(dir);
+    for (std::size_t key = 1; key <= 4; key++)
+      cache.insert(key, std::make_shared<std::string>("12345678"));
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+
+    // Works again
+    fs::create_directories(dir);
+    for (std::size_t key = 11; key <= 14; key++)
+      cache.insert(key, std::make_shared<std::string>("12345678"));
+
+    for (int i = 0; i < 50 && !written; i++)
+    {
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      written = (fs::exists(dir) && !fs::is_empty(dir));
+    }
+    cache.shutdown();
+  }
+  fs::remove_all(dir);
+
+  if (!written)
+    TEST_FAILED("Nothing is written to the file cache after a failed write");
+  TEST_PASSED();
+}
+
 // ----------------------------------------------------------------------
 
 class tests : public tframe::tests
@@ -244,6 +280,7 @@ class tests : public tframe::tests
     TEST(find);
     TEST(promote);
     TEST(cache_in_async_task);
+    TEST(failing_write);
   }
 };
 
