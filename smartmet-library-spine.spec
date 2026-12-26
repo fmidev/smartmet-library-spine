@@ -178,8 +178,6 @@ make %{_smp_mflags}
 %changelog
 * Sat Dec 26 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.26-1.fmi
 - Added HTTP::RequestReader, which reads a request arriving in pieces without starting over for each piece
-
-* Fri Dec 25 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.25-2.fmi
 - Serialized POST requests keep the URL parameters when the body is not a form
 - Added Reactor::tryGetActiveRequests(), which does not wait for the lock
 
