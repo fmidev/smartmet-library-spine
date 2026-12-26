@@ -1386,6 +1386,10 @@ void Reactor::shutdown_impl()
     // which matters because plugins may still log during their own shutdown.
     HostInfo::shutdown();
 
+    // Stop exporting the cache statistics. The exporter thread asks for them from the plugins
+    // and engines, which are about to be deleted.
+    itsOTelMetrics.reset();
+
     //---------------------------------------------------------------------------------------------
     // Perform preliminary cleanup of base class ContentHandlerMap to avoid some objects
     // staying around after plugins and engines have been deleted.
