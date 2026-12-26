@@ -326,7 +326,7 @@ bool HandlerView::answerMethod(const HTTP::Request& theRequest, HTTP::Response& 
   const auto method = theRequest.getMethod();
   if (method == HTTP::RequestMethod::OPTIONS)
   {
-    theResponse = HTTP::Response::stockOptionsResponse({"GET", "POST", "OPTIONS"});
+    theResponse = HTTP::Response::stockOptionsResponse({"GET", "HEAD", "POST", "OPTIONS"});
     setCorsPreflightHeaders(theRequest, theResponse);
     return true;
   }
@@ -337,8 +337,8 @@ bool HandlerView::answerMethod(const HTTP::Request& theRequest, HTTP::Response& 
   if (method != HTTP::RequestMethod::GET)
   {
     // Unsupported method
-    theResponse.setStatus(HTTP::not_implemented);
-    theResponse.setHeader("Allow", "GET, POST, OPTIONS");
+    theResponse.setStatus(HTTP::method_not_allowed);
+    theResponse.setHeader("Allow", "GET, HEAD, POST, OPTIONS");
     return true;
   }
   return false;

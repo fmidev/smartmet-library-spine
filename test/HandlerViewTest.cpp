@@ -106,3 +106,32 @@ BOOST_AUTO_TEST_CASE(post_content_type_with_whitespace)
   }
   std::filesystem::remove_all(dir);
 }
+
+// RFC 9110: a recognized method the resource does not support is answered with 405 and Allow
+BOOST_AUTO_TEST_CASE(unsupported_methods)
+{
+  Reactor& reactor = test_reactor();
+
+  const auto dir = std::filesystem::temp_directory_path() /
+                   ("smartmet-spine-handlerviewtest-" + std::to_string(getpid()));
+  std::filesystem::remove_all(dir);
+  {
+    HandlerView view(ok_handler, nullptr, nullptr, "/test", false, false, {}, dir.string(), {});
+
+    for (const std::string method : {"PUT", "DELETE", "PATCH"})
+    {
+      auto parsed =
+          HTTP::parseOneRequest(method + " /test HTTP/1.1\r\nContent-Length: 2\r\n\r\n{}");
+      BOOST_REQUIRE(parsed.status == HTTP::ParsingStatus::COMPLETE);
+      BOOST_CHECK_EQUAL(parsed.request->getMethodString(), method);
+
+      HTTP::Response response;
+      BOOST_CHECK(view.handle(reactor, *parsed.request, response));
+      BOOST_CHECK(response.getStatus() == HTTP::Status::method_not_allowed);
+      BOOST_CHECK_EQUAL(response.getHeader("Allow").value_or(""), "GET, HEAD, POST, OPTIONS");
+    }
+  }
+  std::filesystem::remove_all(dir);
+  BOOST_CHECK(HTTP::parseOneRequest("BREW /test HTTP/1.1\r\n\r\n").status ==
+              HTTP::ParsingStatus::FAILED);
+}

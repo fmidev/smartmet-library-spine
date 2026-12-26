@@ -4,7 +4,7 @@
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
 Version: 26.12.26
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
 URL: https://github.com/fmidev/smartmet-library-spine
@@ -176,6 +176,11 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Sat Dec 26 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.26-2.fmi
+- PUT, DELETE and PATCH requests are answered with 405 Method Not Allowed and an Allow header
+- Added the HTTP status codes 405 and 406
+- OPTIONS responses list HEAD as an allowed method
+
 * Sat Dec 26 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.26-1.fmi
 - Added HTTP::RequestReader, which reads a request arriving in pieces without starting over for each piece
 - Serialized POST requests keep the URL parameters when the body is not a form

@@ -96,6 +96,8 @@ enum Status
   unauthorized = 401,
   forbidden = 403,
   not_found = 404,
+  method_not_allowed = 405,
+  not_acceptable = 406,
   request_timeout = 408,
   length_required = 411,
   expectation_failed = 417,
@@ -124,7 +126,11 @@ enum class RequestMethod
   GET,
   POST,
   OPTIONS,
-  HEAD
+  HEAD,
+  // Recognized methods which no handler supports, answered with 405 Method Not Allowed
+  PUT,
+  DELETE,
+  PATCH
 };
 
 // ----------------------------------------------------------------------

@@ -135,6 +135,8 @@ const std::string bad_request = "Bad Request";
 const std::string unauthorized = "Unauthorized";
 const std::string forbidden = "Forbidden";
 const std::string not_found = "Not Found";
+const std::string method_not_allowed = "Method Not Allowed";
+const std::string not_acceptable = "Not Acceptable";
 const std::string internal_server_error = "Internal Server Error";
 const std::string not_implemented = "Not Implemented";
 const std::string bad_gateway = "Bad Gateway";
@@ -180,6 +182,10 @@ std::string statusCodeToString(Status theStatus)
         return forbidden;
       case Status::not_found:
         return not_found;
+      case Status::method_not_allowed:
+        return method_not_allowed;
+      case Status::not_acceptable:
+        return not_acceptable;
       case Status::internal_server_error:
         return internal_server_error;
       case Status::not_implemented:
@@ -284,6 +290,16 @@ const std::string not_found =
     "<html>"
     "<head><title>Not Found</title></head>"
     "<body><h1>404 Not Found</h1></body>"
+    "</html>";
+const std::string method_not_allowed =
+    "<html>"
+    "<head><title>Method Not Allowed</title></head>"
+    "<body><h1>405 Method Not Allowed</h1></body>"
+    "</html>";
+const std::string not_acceptable =
+    "<html>"
+    "<head><title>Not Acceptable</title></head>"
+    "<body><h1>406 Not Acceptable</h1></body>"
     "</html>";
 
 const std::string internal_server_error =
@@ -390,6 +406,10 @@ std::string getStockReply(Status theStatus)
         return forbidden;
       case Status::not_found:
         return not_found;
+      case Status::method_not_allowed:
+        return method_not_allowed;
+      case Status::not_acceptable:
+        return not_acceptable;
       case Status::internal_server_error:
         return internal_server_error;
       case Status::not_implemented:
@@ -458,6 +478,10 @@ Status stringToStatusCode(const std::string& theCode)
     return Status::forbidden;
   if (theCode == "404")
     return Status::not_found;
+  if (theCode == "405")
+    return Status::method_not_allowed;
+  if (theCode == "406")
+    return Status::not_acceptable;
   if (theCode == "408")
     return Status::request_timeout;
   if (theCode == "411")
@@ -552,6 +576,12 @@ std::optional<RequestMethod> requestMethod(const std::string& theType, bool theH
     return RequestMethod::OPTIONS;
   if (theHeadAllowed && theType == "HEAD")
     return RequestMethod::HEAD;
+  if (theType == "PUT")
+    return RequestMethod::PUT;
+  if (theType == "DELETE")
+    return RequestMethod::DELETE;
+  if (theType == "PATCH")
+    return RequestMethod::PATCH;
   return {};
 }
 
@@ -751,6 +781,9 @@ std::string Request::toString() const
           break;
         }
 
+        case RequestMethod::PUT:
+        case RequestMethod::DELETE:
+        case RequestMethod::PATCH:
         case RequestMethod::POST:
         {
           // Check if Content-Type is application/x-www-form-urlencoded
@@ -794,6 +827,9 @@ std::string Request::toString() const
                 BCP, "HTTP::Request: Attempting to serialize GET Request with body content");
         }
         [[fallthrough]];
+        case RequestMethod::PUT:
+        case RequestMethod::DELETE:
+        case RequestMethod::PATCH:
         case RequestMethod::POST:
           body = itsContent;
           break;
@@ -898,6 +934,15 @@ std::string Request::getMethodString() const
         break;
       case RequestMethod::HEAD:
         ret = "HEAD";
+        break;
+      case RequestMethod::PUT:
+        ret = "PUT";
+        break;
+      case RequestMethod::DELETE:
+        ret = "DELETE";
+        break;
+      case RequestMethod::PATCH:
+        ret = "PATCH";
         break;
     }
 
