@@ -1541,6 +1541,22 @@ catch (...)
   return false;
 }
 
+namespace
+{
+// Report the exception being handled to the client and to the log
+void handleAdminRequestError(const HTTP::Request& request, HTTP::Response& response)
+{
+  Fmi::Exception ex(BCP, "Admin request failed!", nullptr);
+  ex.addParameter("URI", request.getURI());
+  ex.printError();
+
+  response.setStatus(ex.isServiceUnavailable() ? HTTP::Status::service_unavailable
+                                               : HTTP::Status::internal_server_error);
+  response.setHeader("Content-Type", "text/plain; charset=UTF-8");
+  response.setContent(std::string("Admin request failed: ") + ex.getFirstException()->what() + "\n");
+}
+}  // namespace
+
 bool ContentHandlerMap::addAdminTableRequestHandler(
         HandlerTarget target,
         const std::string& what,
@@ -1573,10 +1589,7 @@ try
 }
 catch (...)
 {
-  std::ostringstream msg;
-  msg << Fmi::Exception(BCP, "Operation failed");
-  response.setStatus(HTTP::Status::internal_server_error);
-  response.setContent(msg.str());
+  handleAdminRequestError(request, response);
 }
 
 
@@ -1605,10 +1618,7 @@ try
 }
 catch (...)
 {
-  std::ostringstream msg;
-  msg << Fmi::Exception(BCP, "Operation failed");
-  response.setStatus(HTTP::Status::internal_server_error);
-  response.setContent(msg.str());
+  handleAdminRequestError(request, response);
 }
 
 
@@ -1635,10 +1645,7 @@ try
 }
 catch (...)
 {
-  std::ostringstream msg;
-  msg << Fmi::Exception(BCP, "Operation failed");
-  response.setStatus(HTTP::Status::internal_server_error);
-  response.setContent(msg.str());
+  handleAdminRequestError(request, response);
 }
 
 std::unique_ptr<Table> ContentHandlerMap::getLoggingRequest(
