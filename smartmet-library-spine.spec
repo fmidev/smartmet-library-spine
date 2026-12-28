@@ -3,8 +3,8 @@
 %define SPECNAME smartmet-library-%{DIRNAME}
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
-Version: 26.12.26
-Release: 2%{?dist}.fmi
+Version: 26.12.28
+Release: 1%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
 URL: https://github.com/fmidev/smartmet-library-spine
@@ -176,6 +176,11 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Mon Dec 28 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.28-1.fmi
+- Failed writes no longer stop the file cache from being written
+- The OpenTelemetry metrics export is stopped before plugins and engines are deleted
+- The reasons of failed admin requests are reported to the client and the log
+
 * Sat Dec 26 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.26-2.fmi
 - PUT, DELETE and PATCH requests are answered with 405 Method Not Allowed and an Allow header
 - Added the HTTP status codes 405 and 406
