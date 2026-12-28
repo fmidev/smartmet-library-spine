@@ -338,6 +338,10 @@ class Reactor final : public ContentHandlerMap
   using ConfigList = std::map<std::string, std::string>;
   ConfigList itsEngineConfigs;
 
+  // Copies of the lists taken with itsInitMutex locked
+  PluginList getPlugins() const;
+  SingletonList getSingletons() const;
+
   std::unique_ptr<Fmi::AsyncTaskGroup> itsInitTasks;
 
   mutable std::atomic_bool itsHighLoadFlag{false};       // is the load high

@@ -812,6 +812,28 @@ ActiveBackends::Status Reactor::getBackendRequestStatus() const
 
 // ----------------------------------------------------------------------
 /*!
+ * \brief Copies of the plugin and engine lists
+ *
+ * The server starts to serve requests while the plugins and engines are still being loaded,
+ * and may be finishing some while they are shut down. The lists are hence modified only
+ * with itsInitMutex locked, and readers work on copies taken with it locked.
+ */
+// ----------------------------------------------------------------------
+
+Reactor::PluginList Reactor::getPlugins() const
+{
+  boost::unique_lock<boost::mutex> lock(itsInitMutex);
+  return itsPlugins;
+}
+
+Reactor::SingletonList Reactor::getSingletons() const
+{
+  boost::unique_lock<boost::mutex> lock(itsInitMutex);
+  return itsSingletons;
+}
+
+// ----------------------------------------------------------------------
+/*!
  * \brief List the names of the loaded plugins
  */
 // ----------------------------------------------------------------------
@@ -824,14 +846,16 @@ void Reactor::listPlugins() const
 
     std::cout << std::endl << "List of plugins:" << std::endl;
 
-    for (const auto& plugin : itsPlugins)
+    const auto plugins = getPlugins();
+
+    for (const auto& plugin : plugins)
     {
       std::cout << "  " << plugin->filename() << '\t' << plugin->pluginname() << '\t'
                 << plugin->apiversion() << '\n';
     }
 
     // Number of plugins
-    std::cout << itsPlugins.size() << " plugin(s) loaded in memory." << '\n' << '\n'
+    std::cout << plugins.size() << " plugin(s) loaded in memory." << '\n' << '\n'
               << std::flush;
   }
   catch (...)
@@ -885,6 +909,8 @@ bool Reactor::loadPlugin(const std::string& sectionName,
                         [this, plugin, pluginname]()
                         { initializePlugin(plugin.get(), pluginname); });
 
+      // Requests are served while the plugins are still being loaded
+      boost::unique_lock<boost::mutex> lock(itsInitMutex);
       itsPlugins.push_back(plugin);
       return true;
     }
@@ -1347,7 +1373,7 @@ Reactor::getEnginePtr(const std::string& theClassName, void* user_data)
 
   Fmi::Exception error(BCP, "No " + theClassName + " engine available");
   error.addParameter("Available (case sensitive)", Fmi::join(
-    itsSingletons, [](const auto& pair) { return pair.first; }, ", "));
+    getSingletons(), [](const auto& pair) { return pair.first; }, ", "));
   throw error;
 }
 
@@ -1440,7 +1466,15 @@ void Reactor::shutdown_plugins()
   std::cout << ANSI_FG_RED << ANSI_BOLD_ON << "\nShutdown plugins" << ANSI_BOLD_OFF
             << ANSI_FG_DEFAULT << std::endl;
 
-  for (auto& plugin : itsPlugins)
+  // Requests still in progress may be listing the plugins, hence the list is emptied first
+  // and the plugins are then shut down through a list of our own.
+  PluginList plugins;
+  {
+    boost::unique_lock<boost::mutex> lock(itsInitMutex);
+    plugins.swap(itsPlugins);
+  }
+
+  for (auto& plugin : plugins)
   {
     std::cout << ANSI_FG_RED << "* Plugin [" << plugin->pluginname() << "] shutting down\n"
               << ANSI_FG_DEFAULT;
@@ -1465,7 +1499,7 @@ void Reactor::shutdown_plugins()
   }
 
   shutdownTasks.wait();
-  itsPlugins.clear();
+  plugins.clear();
   std::cout << ANSI_FG_RED << "* Plugin shutdown completed" << ANSI_FG_DEFAULT << std::endl;
 }
 
@@ -1542,7 +1576,15 @@ void Reactor::destroy_engines()
         const auto begin = Fmi::MicrosecClock::universal_time();
         {
           boost::this_thread::disable_interruption do_not_disturb;
-          itsSingletons.erase(it1);
+          // Requests still in progress may be copying the list, hence the engine is removed
+          // from it with the lock on and deleted with the lock off
+          std::shared_ptr<SmartMetEngine> engine;
+          {
+            boost::unique_lock<boost::mutex> lock(itsInitMutex);
+            engine = std::move(it1->second);
+            itsSingletons.erase(it1);
+          }
+          engine.reset();
         }
         const auto end = Fmi::MicrosecClock::universal_time();
         const double duration = (end - begin).total_milliseconds() / 1000.0;
@@ -1557,7 +1599,7 @@ void Reactor::destroy_engines()
       it1 = it2;
     }
 
-    if (!itsSingletons.empty() && num_deleted == 0)
+    if (num_deleted == 0 && !getSingletons().empty())
     {
       std::ostringstream tmp;
       tmp << ANSI_FG_RED
@@ -1569,7 +1611,12 @@ void Reactor::destroy_engines()
     }
   }
 
-  itsSingletons.clear();
+  SingletonList remaining;
+  {
+    boost::unique_lock<boost::mutex> lock(itsInitMutex);
+    remaining.swap(itsSingletons);
+  }
+  remaining.clear();
 }
 
 
@@ -1578,13 +1625,7 @@ Fmi::Cache::CacheStatistics Reactor::getCacheStats() const
   Fmi::Cache::CacheStatistics ret;
 
   // Engines
-  const auto get_all_engines = [this]() -> SingletonList
-  {
-    boost::unique_lock<boost::mutex> lock(itsInitMutex);
-    return itsSingletons;
-  };
-
-  for (const auto& engine_item : get_all_engines())
+  for (const auto& engine_item : getSingletons())
   {
     auto engine = engine_item.second;
     if (engine && engine->ready())
@@ -1596,7 +1637,7 @@ Fmi::Cache::CacheStatistics Reactor::getCacheStats() const
   }
 
   // Plugins
-  for (const auto& plugin_item : itsPlugins)
+  for (const auto& plugin_item : getPlugins())
   {
     auto* smartmet_plugin = plugin_item->getPlugin();
     if (smartmet_plugin && !smartmet_plugin->isInitActive())
@@ -2289,7 +2330,7 @@ try
   table->setNames(headers);
 
   std::size_t row = 0;
-  for (const auto& item : itsSingletons)
+  for (const auto& item : getSingletons())
   {
     const std::string name = item.first;
     const bool ready = item.second->ready();
@@ -2318,7 +2359,7 @@ try
   table->setNames(headers);
 
   std::size_t row = 0;
-  for (const auto& item : itsPlugins)
+  for (const auto& item : getPlugins())
   {
     const SmartMetPlugin* plugin = item->getPlugin();
 

@@ -73,7 +73,7 @@ class SmartMetPlugin
                               const SmartMet::Spine::HTTP::Request &theRequest,
                               SmartMet::Spine::HTTP::Response &theResponse) = 0;
 
-  bool itsInitActive{false};
+  std::atomic<bool> itsInitActive{false};  // set by the init thread, read by the requests
   std::atomic_ullong requestCounter{0};
   std::atomic_ullong responseCounter{0};
 };

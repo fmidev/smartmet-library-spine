@@ -4,7 +4,7 @@
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
 Version: 26.12.28
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
 URL: https://github.com/fmidev/smartmet-library-spine
@@ -181,6 +181,11 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Mon Dec 28 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.28-2.fmi
+- The plugin and engine lists are locked: admin requests could read them while plugins were still being loaded or shut down
+- Handlers are added and removed with the logging mutex locked: changing the logging mode could read a handler being removed
+- The log cleaning time and the plugin initialization flag are thread safe
+
 * Mon Dec 28 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.28-1.fmi
 - Failed writes no longer stop the file cache from being written
 - The OpenTelemetry metrics export is stopped before plugins and engines are deleted

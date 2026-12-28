@@ -372,6 +372,11 @@ ContentHandlerMap::~ContentHandlerMap()
 
 namespace
 {
+  // Protects itsLogLastCleaned, which is set by the log cleaner thread and by the requests
+  // changing the logging mode, and read by the requests listing the log. Not a member in
+  // order to keep the layout of the class as it is; there is only one reactor in a process.
+  std::mutex log_last_cleaned_mutex;
+
   std::string plugin_name(const SmartMetPlugin* plugin)
   {
     return plugin ? plugin->getPluginName() : "<builtin>";
@@ -433,7 +438,9 @@ void ContentHandlerMap::setNoMatchHandler(const ContentHandler& theHandler,
                                           const std::optional<std::string>& accessLogName)
 try
 {
+  // setLogging goes through the handlers with only itsLoggingMutex locked
   WriteLock lock(itsContentMutex);
+  WriteLock lock2(itsLoggingMutex);
   if (theHandler)
   {
     retireHandlerView(std::move(itsCatchNoMatchHandler));
@@ -658,7 +665,9 @@ std::size_t ContentHandlerMap::removeAdminRequestHandlers(const HandlerTarget& c
 std::size_t ContentHandlerMap::removeContentHandlers(HandlerTarget currentTarget)
 try
 {
+  // setLogging goes through the handlers with only itsLoggingMutex locked
   WriteLock lock(itsContentMutex);
+  WriteLock lock2(itsLoggingMutex);
 
   std::size_t count = removeUriHandlers(currentTarget);
   count += removeAdminRequestHandlers(currentTarget);
@@ -780,6 +789,7 @@ try
             pluginNameInLowerCase == Fmi::ascii_tolower_copy(handler.second->getPluginName()))
           requests.insert(std::make_pair(handler.first, handler.second->getLoggedRequests()));
       }
+      std::lock_guard<std::mutex> timelock(log_last_cleaned_mutex);
       return std::make_tuple(true, requests, itsLogLastCleaned);
     }
 
@@ -843,6 +853,7 @@ try
         });
 
     // Set log cleanup time
+    std::lock_guard<std::mutex> timelock(log_last_cleaned_mutex);
     itsLogLastCleaned = Fmi::SecondClock::local_time();
   }
   else
@@ -852,9 +863,10 @@ try
     kill_cleaner_thread();
   }
 
-  // Set logging status for ALL plugins (itsContentMutex is already locked in executeAdminRequest, so no
-  // additional locking is needed here. This is safe because no other operation can change itsHandlers while this
-  // operation is done)
+  // Set logging status for ALL plugins. itsContentMutex is not locked here: executeAdminRequest
+  // unlocks it before the request is run, and locking it here would be in the wrong order with
+  // respect to itsLoggingMutex. This is safe because the handlers are added and removed only
+  // with both mutexes locked.
   for (auto& handlerPair : itsHandlers)
   {
     handlerPair.second->setLogging(itsLoggingEnabled);
@@ -889,7 +901,12 @@ try
 
       auto firstValidTime = Fmi::SecondClock::local_time() - maxAge;
 
-      ReadLock lock(itsContentMutex);
+      // Never wait for the mutex here: setLogging joins this thread with itsLoggingMutex
+      // locked, and the handlers are added and removed with itsContentMutex locked first
+      // and itsLoggingMutex second. Waiting here could then stop all three for good.
+      ReadLock lock(itsContentMutex, std::try_to_lock);
+      if (!lock.owns_lock())
+        continue;  // the handlers are being changed, clean the logs on the next round
 
       if (itsCatchNoMatchHandler)
         itsCatchNoMatchHandler->cleanLog(firstValidTime, true);
@@ -902,6 +919,7 @@ try
         handlerPair.second->cleanLog(firstValidTime, true);
       }
 
+      std::lock_guard<std::mutex> timelock(log_last_cleaned_mutex);
       if (itsLogLastCleaned < firstValidTime)
       {
         itsLogLastCleaned = firstValidTime;
