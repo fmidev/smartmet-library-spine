@@ -130,6 +130,8 @@ FontConfigInit fcInit;
 #define nm_handler "handler"
 #define nm_force_stack_trace "force-stack-trace"
 #define nm_tolerance "tolerance"
+#define nm_min_psnr "min-psnr"
+#define nm_warn_psnr "warn-psnr"
 
 int main(int argc, char* argv[])
 {
@@ -170,6 +172,11 @@ int main(int argc, char* argv[])
         (nm_tolerance, po::value<double>()->default_value(1e-9),
                        "Tolerance of numbers in JSON responses: |a-b| <= tolerance * max(1,|a|,|b|).\n"
                        "Integers must match exactly, as must strings even if they contain numbers.")
+        (nm_min_psnr, po::value<double>()->default_value(30),
+                      "Smallest accepted PSNR (dB) of image responses which differ from the expected image.\n"
+                      "The smaller the difference is, the larger is the PSNR. SVG is compared as text.")
+        (nm_warn_psnr, po::value<double>()->default_value(50),
+                       "Accepted images with a smaller PSNR (dB) than this are marked with WARN")
         (nm_force_stack_trace, "Force stack trace on all exceptions including those for which output or stack trace\n"
                                "is disabled (for debugging)")
         ;
@@ -241,6 +248,10 @@ int main(int argc, char* argv[])
         tester.setFailDir(opt[nm_failures].as<std::string>());
       }
       tester.setTolerance(opt[nm_tolerance].as<double>());
+      SmartMet::Spine::ImageCompare::Limits image_limits;
+      image_limits.error = opt[nm_min_psnr].as<double>();
+      image_limits.warning = opt[nm_warn_psnr].as<double>();
+      tester.setImageLimits(image_limits);
       if (opt.count(nm_threads))
       {
         tester.setNumberOfThreads(opt[nm_threads].as<int>());

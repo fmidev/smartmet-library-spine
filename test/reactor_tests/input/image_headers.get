@@ -1,0 +1,2 @@
+GET /test?image=130 HTTP/1.0
+X-Test-Headers: Content-Type

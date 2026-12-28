@@ -1,5 +1,6 @@
 #include "PluginTest.h"
 #include "HTTP.h"
+#include "ImageCompare.h"
 #include "JsonCompare.h"
 #include <boost/algorithm/string.hpp>
 #include <boost/bind/bind.hpp>
@@ -17,6 +18,7 @@
 #include <iomanip>
 #include <list>
 #include <numeric>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -374,6 +376,9 @@ std::string test_headers_prefix(const std::string& test_headers,
 // stack trace for such requests, see ThreadStreamBuf.
 std::atomic<int> num_expected_errors{0};
 
+// Number of passed tests whose image differs enough for a warning, see ImageCompare
+std::atomic<int> num_image_warnings{0};
+
 // ----------------------------------------------------------------------
 // Capturing what a handler writes to std::cerr and std::clog
 //
@@ -461,14 +466,14 @@ class OutputCapture
   std::string* mPrevious;
 };
 
-// Is the response JSON (application/json, application/geo+json etc)?
-bool is_json_response(const SmartMet::Spine::HTTP::Response& response)
+// Split an expected result to the status and headers requested with X-Test-Headers,
+// including the empty line after them, and the body
+std::pair<std::string, std::string> split_expected(const std::string& output, bool has_prefix)
 {
-  const auto content_type = response.getHeader("Content-Type");
-  if (!content_type)
-    return false;
-  const auto media_type = content_type->substr(0, content_type->find(';'));
-  return ba::icontains(media_type, "json");
+  const auto pos = has_prefix ? output.find("\n\n") : std::string::npos;
+  if (pos == std::string::npos)
+    return {"", output};
+  return {output.substr(0, pos + 2), output.substr(pos + 2)};
 }
 
 } // anonymous namespace
@@ -574,6 +579,16 @@ int PluginTest::run(SmartMet::Spine::Options& options, const PreludeFunction& pr
                 << "*** the files named on their lines, '" << mFailDir << "/<test>.stderr'\n";
     }
 
+    if (num_image_warnings > 0)
+    {
+      std::cout << "\n*** " << num_image_warnings << " passed test"
+                << (num_image_warnings == 1 ? "" : "s")
+                << " marked with WARN returned an image whose PSNR is less than "
+                << mImageLimits.warning << " dB.\n"
+                << "*** See '" << mFailDir << "/<test>_overlay.png' and '" << mFailDir
+                << "/<test>_error.webp'\n";
+    }
+
     if (num_failed > 0)
     {
       std::cout << "\n";
@@ -608,6 +623,7 @@ bool PluginTest::process_query(const fs::path& fn,
   colors.fg_fn = is_tty ? ANSI_FG_CYAN : "";
   colors.fg_red = is_tty ? ANSI_FG_RED : "";
   colors.fg_green = is_tty ? ANSI_FG_GREEN : "";
+  colors.fg_yellow = is_tty ? ANSI_FG_YELLOW : "";
   colors.fg_default = is_tty ? ANSI_FG_DEFAULT : "";
   const std::string& fg_fn = colors.fg_fn;
   const std::string& fg_red = colors.fg_red;
@@ -664,6 +680,28 @@ bool PluginTest::process_query(const fs::path& fn,
     std::cout << out.str() + fg_red + "PARSED REQUEST ONLY PARTIALLY\n" + fg_default << std::flush;
   }
   return ok;
+}
+
+// JSON (application/json, application/geo+json etc) and raster images have comparisons
+// of their own, see validate_with_output
+PluginTest::ResponseBody PluginTest::get_response_body(
+    const SmartMet::Spine::HTTP::Request& request,
+    const SmartMet::Spine::HTTP::Response& response,
+    std::size_t body_pos)
+{
+  ResponseBody body;
+  body.pos = body_pos;
+
+  const auto content_type = response.getHeader("Content-Type");
+  if (!content_type || request.getMethod() == SmartMet::Spine::HTTP::RequestMethod::OPTIONS)
+    return body;
+
+  const auto media_type = ba::trim_copy(content_type->substr(0, content_type->find(';')));
+  if (ba::icontains(media_type, "json"))
+    body.type = BodyType::Json;
+  else if (ImageCompare::is_raster_image(media_type))
+    body.type = BodyType::Image;
+  return body;
 }
 
 // Run a parsed test query unless it is ignored, and validate the result
@@ -736,13 +774,8 @@ bool PluginTest::run_query(const fs::path& fn,
     body_pos = prefix.size();
   }
 
-  // JSON responses are compared as JSON, see validate_with_output
-  std::optional<std::size_t> json_pos;
-  if (request.getMethod() != SmartMet::Spine::HTTP::RequestMethod::OPTIONS &&
-      is_json_response(response))
-    json_pos = body_pos;
-
-  const bool ok = validate_result(fn, result, json_pos, time_str, out, colors);
+  const auto body = get_response_body(request, response, body_pos);
+  const bool ok = validate_result(fn, result, body, time_str, out, colors);
 
   // What the handler logged for an expected error response goes to a file, so that
   // the stack traces do not hide real problems. Otherwise the log is printed after
@@ -775,7 +808,7 @@ bool PluginTest::run_query(const fs::path& fn,
 // Validate the result of a test query
 bool PluginTest::validate_result(const fs::path& fn,
                                  std::string& result,
-                                 std::optional<std::size_t> json_pos,
+                                 ResponseBody body,
                                  const std::string& time_str,
                                  std::ostream& out,
                                  const OutputColors& colors) const
@@ -795,7 +828,7 @@ bool PluginTest::validate_result(const fs::path& fn,
   if (exists(scriptfile))
   {
     ok = get_processed_response(scriptfile, result);
-    json_pos.reset();  // the script output is not the response
+    body = ResponseBody();  // the script output is not the response
 
     if (!ok)
       out << fg_red << "FAIL" << fg_default << "  " << time_str << "s "
@@ -813,7 +846,7 @@ bool PluginTest::validate_result(const fs::path& fn,
     return validate_with_regex(fn, regexfile, result, time_str, out, colors);
 
   if (ok)
-    return validate_with_output(fn, result, json_pos, time_str, out, colors);
+    return validate_with_output(fn, result, body, time_str, out, colors);
 
   return ok;
 }
@@ -861,7 +894,7 @@ bool PluginTest::validate_with_regex(const fs::path& fn,
 // Validate the result of a test query against the expected output file
 bool PluginTest::validate_with_output(const fs::path& fn,
                                       const std::string& result,
-                                      std::optional<std::size_t> json_pos,
+                                      ResponseBody body,
                                       const std::string& time_str,
                                       std::ostream& out,
                                       const OutputColors& colors) const
@@ -900,8 +933,51 @@ bool PluginTest::validate_with_output(const fs::path& fn,
 
   if (result == output)
   {
+    if (body.type == BodyType::Image)
+      ImageCompare::remove_files(failure_fn);  // from an earlier run
     out << fg_green << "OK  " << fg_default << "  " << time_str << "s";
     return true;
+  }
+
+  // Images are compared by their PSNR. The status and headers requested with
+  // X-Test-Headers precede the image and must be equal. The failure file keeps the
+  // response as is, so that it can be copied as the expected output. There is no diff,
+  // since the content is binary.
+
+  if (body.type == BodyType::Image)
+  {
+    const auto [output_prefix, expected_image] = split_expected(output, body.pos > 0);
+
+    ImageCompare::Result comparison;
+    if (output_prefix != result.substr(0, body.pos))
+      comparison.message = "status or headers differ";
+    else
+      comparison =
+          ImageCompare::compare(expected_image, result.substr(body.pos), mImageLimits, failure_fn);
+
+    if (comparison.status != ImageCompare::Status::Error)
+    {
+      const bool warn = (comparison.status == ImageCompare::Status::Warning);
+      out << (warn ? colors.fg_yellow + "WARN" : fg_green + "OK  ") << fg_default << "  "
+          << time_str << "s  (" << comparison.message;
+      if (warn)
+      {
+        ++num_image_warnings;
+        out << ", " << comparison.description;
+      }
+      out << ")";
+      return true;
+    }
+
+    std::filesystem::create_directories(failure_fn.parent_path());
+    put_file_contents(failure_fn, result);
+    out << fg_red << "FAIL" << fg_default << "  " << time_str << "s  (" << comparison.message
+        << ")";
+    if (!comparison.description.empty())
+      out << "\n    " << comparison.description;
+    for (const auto& file : comparison.files)
+      out << "\n    see '" << file.string() << "'";
+    return false;
   }
 
   // JSON is compared ignoring whitespace and with a tolerance for numbers. Strings
@@ -916,20 +992,13 @@ bool PluginTest::validate_with_output(const fs::path& fn,
   std::string result_text = result;
   std::string json_message;
 
-  if (json_pos)
+  if (body.type == BodyType::Json)
   {
-    const std::string result_prefix = result.substr(0, *json_pos);
-    std::string output_prefix;
-    std::size_t output_pos = 0;
-    if (*json_pos > 0)
-    {
-      output_pos = output.find("\n\n");
-      output_pos = (output_pos == std::string::npos ? 0 : output_pos + 2);
-      output_prefix = output.substr(0, output_pos);
-    }
+    const std::string result_prefix = result.substr(0, body.pos);
+    const auto [output_prefix, output_body] = split_expected(output, body.pos > 0);
 
-    const auto expected_json = JsonCompare::parse(output.substr(output_pos));
-    const auto result_json = JsonCompare::parse(result.substr(*json_pos));
+    const auto expected_json = JsonCompare::parse(output_body);
+    const auto result_json = JsonCompare::parse(result.substr(body.pos));
 
     if (expected_json && result_json)
     {

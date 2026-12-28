@@ -127,6 +127,20 @@ void Plugin::requestHandler(
         // fail=1 tests an error response, handled like the plugins handle their errors
         if (theRequest.getParameter("fail"))
             throw Fmi::Exception(BCP, "Requested failure").addParameter("URI", theRequest.getURI());
+        // image=N returns a gray image whose first pixel has the value N, for testing the image
+        // comparison of smartmet-plugin-test. square=M adds a black square of M x M pixels.
+        if (const auto value = theRequest.getParameter("image"))
+        {
+            const auto square = theRequest.getParameter("square");
+            const int size = square ? std::stoi(*square) : 0;
+            std::string image = "P2 100 100 255\n" + *value + "\n";
+            for (int i = 1; i < 100 * 100; i++)
+                image += (i / 100 < size && i % 100 < size ? "0\n" : "128\n");
+            theResponse.setStatus(HTTP::Status::ok);
+            theResponse.setHeader("Content-Type", "image/x-portable-graymap");
+            theResponse.setContent(image);
+            return;
+        }
         theResponse.setContent(dump_params(theRequest));
     }
     catch (...)

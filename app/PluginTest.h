@@ -14,11 +14,11 @@
 
 #pragma once
 
+#include "ImageCompare.h"
 #include "Options.h"
 #include "Reactor.h"
 #include <filesystem>
 #include <functional>
-#include <optional>
 #include <boost/regex.hpp>
 
 namespace SmartMet
@@ -52,6 +52,9 @@ class PluginTest
   // Tolerance of numbers in JSON responses, see JsonCompare::numbers_equal
   void setTolerance(double tolerance) { mTolerance = tolerance; }
 
+  // The PSNR limits of image responses, see ImageCompare::compare
+  void setImageLimits(const ImageCompare::Limits& limits) { mImageLimits = limits; }
+
  private:
   struct IgnoreInfo
   {
@@ -65,6 +68,7 @@ class PluginTest
 
   int mNumThreads = 1;
   double mTolerance = 1e-9;
+  ImageCompare::Limits mImageLimits;
 
   std::string mInputDir{"input"};
   std::string mOutputDir{"output"};
@@ -82,8 +86,27 @@ class PluginTest
     std::string fg_fn;
     std::string fg_red;
     std::string fg_green;
+    std::string fg_yellow;
     std::string fg_default;
   };
+
+  // How the body of a response is compared with the expected one
+  enum class BodyType
+  {
+    Text,
+    Json,
+    Image
+  };
+
+  struct ResponseBody
+  {
+    BodyType type = BodyType::Text;
+    std::size_t pos = 0;  // start of the body in the result, see X-Test-Headers
+  };
+
+  static ResponseBody get_response_body(const SmartMet::Spine::HTTP::Request& request,
+                                        const SmartMet::Spine::HTTP::Response& response,
+                                        std::size_t body_pos);
 
   bool run_query(const std::filesystem::path& fn,
                  SmartMet::Spine::Reactor& reactor,
@@ -92,10 +115,9 @@ class PluginTest
                  std::ostream& out,
                  const OutputColors& colors) const;
 
-  // json_pos: the position of the JSON body in the result if the response is JSON
   bool validate_result(const std::filesystem::path& fn,
                        std::string& result,
-                       std::optional<std::size_t> json_pos,
+                       ResponseBody body,
                        const std::string& time_str,
                        std::ostream& out,
                        const OutputColors& colors) const;
@@ -109,7 +131,7 @@ class PluginTest
 
   bool validate_with_output(const std::filesystem::path& fn,
                             const std::string& result,
-                            std::optional<std::size_t> json_pos,
+                            ResponseBody body,
                             const std::string& time_str,
                             std::ostream& out,
                             const OutputColors& colors) const;

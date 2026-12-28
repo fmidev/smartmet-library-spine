@@ -84,6 +84,26 @@ make format              # clang-format (unlike the grid repositories, spine is 
   pattern uses Perl syntax in free-spacing mode, so it may span several lines and contain
   `#` comments, literal spaces must be escaped, and `(?(DEFINE)...)` with `(?&name)` keeps
   repeated sub-patterns readable. See `test/reactor_tests/output/packages_json.get.regex`.
+  Raster images (`Content-Type: image/*` except SVG, which is compared as text) which differ
+  from the expected file are compared by their peak signal-to-noise ratio, calculated by
+  `smartmet-library-regression`. The images must have the same size. All frames of
+  animations are compared. The result depends on two limits:
+
+  | PSNR | Result |
+  |------|--------|
+  | at least 50 dB (`--warn-psnr`) | `OK` |
+  | at least 30 dB (`--min-psnr`) | `WARN`, the test passes |
+  | less | `FAIL` |
+
+  For `WARN` and `FAIL` the number of changed spots and the size and position of the largest
+  one are printed. They are located with the structural comparison of
+  `smartmet-library-regression`, which ignores anti-aliasing and displacements of 1-2 pixels,
+  and do not affect the result. These files are left in the failures directory:
+  `<test>_overlay.png` (the changes marked on the faded expected image), `<test>_error.webp`
+  (an animation alternating between the images), `<test>_difference.png`,
+  `<test>_expected.png` and `<test>_result.png`. A PSNR is an average over the image, so a
+  local change in a large image may give only a warning, or none at all.
+
   What a handler writes to `std::cerr` or `std::clog` while handling a test request is
   captured per thread, so it works with parallel tests too. If the test passes with an
   error response (status 400 or more), as when the purpose of the test is to verify the

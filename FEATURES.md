@@ -224,7 +224,8 @@ Two helper programs are built alongside the library:
 - **`smartmet-plugin-test`** (`SmartmetPluginTest.cpp` +
   `PluginTest.cpp`) — the integration-test runner used by every
   plugin's `test/` suite. Boots a `Reactor` with a configured plugin,
-  replays `*.get` request files, captures responses.
+  replays `*.get` request files, captures responses. Raster images are
+  compared by their PSNR (`--min-psnr`, `--warn-psnr`).
 - **`cfgvalidate`** — libconfig validation tool used by every
   plugin's `make configtest` target.
 

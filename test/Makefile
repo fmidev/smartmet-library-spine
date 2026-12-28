@@ -60,6 +60,10 @@ obj/%.o: %.cpp
 	$(CXX) $(CFLAGS) $(INCLUDES) -c -MD -MF $(patsubst obj/%.o, obj/%.d, $@) -MT $@ -o $@ $<
 
 
+# Tests the image comparison of smartmet-plugin-test
+ImageCompareTest: CFLAGS += $(shell pkg-config --cflags Magick++)
+ImageCompareTest: LIBS += -lsmartmet-regression $(shell pkg-config --libs Magick++)
+
 JsonTest: CFLAGS += -Wno-deprecated-declarations
 
 ifneq ($(wildcard obj/*.d),)

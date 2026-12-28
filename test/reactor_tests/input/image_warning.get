@@ -1,0 +1,1 @@
+GET /test?image=128&square=7 HTTP/1.0

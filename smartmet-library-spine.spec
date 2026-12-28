@@ -49,10 +49,12 @@ BuildRequires: libbacktrace-devel
 BuildRequires: make
 BuildRequires: mariadb-devel
 BuildRequires: fontconfig-devel
+BuildRequires: ImageMagick-c++-devel
 BuildRequires: rpm-build
 BuildRequires: smartmet-library-gis-devel >= 26.12.21-2
 BuildRequires: smartmet-library-macgyver-devel >= 26.12.11
 BuildRequires: smartmet-library-newbase-devel >= 26.12.3
+BuildRequires: smartmet-library-regression >= 26.10.24
 BuildRequires: smartmet-utils-devel >= 26.9.3
 
 # OpenTelemetry C++ SDK (https://github.com/fmidev/opentelemetry-cpp); the Makefile
@@ -109,7 +111,8 @@ Requires: smartmet-timezones >= 24.5.27
 #TestRequires: gdal312-devel
 #TestRequires: jsoncpp-devel >= 1.8.4
 #TestRequires: make
-#TestRequires: smartmet-library-regression
+#TestRequires: smartmet-library-regression >= 26.10.24
+#TestRequires: ImageMagick-c++-devel
 #TestRequires: zlib-devel
 #TestRequires: fontconfig-devel
 #TestRequires: smartmet-library-macgyver-devel >= 26.12.3-3
@@ -140,6 +143,8 @@ SmartMet Spine development files
 Summary: SmartMet Spine development files: plugin test program
 Group: SmartMet/Development
 Requires: libconfig17
+Requires: ImageMagick-c++
+Requires: smartmet-library-regression >= 26.10.24
 Requires: %{SPECNAME} = %{version}-%{release}
 %description -n %{SPECNAME}-plugin-test
 SmartMet Spine development files: plugin test program
