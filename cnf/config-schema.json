@@ -179,6 +179,7 @@
           "start_limit": { "type": "int", "default": 50, "min": 1, "hostOverride": true, "doc": "Allowed after the start." },
           "restart_limit": { "type": "int", "defaultDoc": "start_limit", "min": 1, "hostOverride": true, "doc": "The current limit drops to this when limit is reached." },
           "increase_rate": { "type": "int", "default": 10, "min": 1, "hostOverride": true, "doc": "Raise the current limit after this many successful requests." },
+          "high_load_report_interval": { "type": "int", "default": 300, "min": 0, "unit": "seconds", "hostOverride": true, "doc": "When requests are rejected due to high load, the URLs and durations of the active requests are printed to stderr at most once per this many seconds. Zero disables the printing." },
           "alert_limit": { "type": "int", "removed": "the alert script settings were removed in spine 25.5" },
           "alert_script": { "type": "string", "removed": "the alert script settings were removed in spine 25.5" }
         }

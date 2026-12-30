@@ -3,8 +3,8 @@
 %define SPECNAME smartmet-library-%{DIRNAME}
 Summary: SmartMet Server core helper classes
 Name: %{SPECNAME}
-Version: 26.12.28
-Release: 2%{?dist}.fmi
+Version: 26.12.30
+Release: 1%{?dist}.fmi
 License: MIT
 Group: BrainStorm/Development
 URL: https://github.com/fmidev/smartmet-library-spine
@@ -181,6 +181,11 @@ make %{_smp_mflags}
 %{_bindir}/smartmet-plugin-test
 
 %changelog
+* Wed Dec 30 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.30-1.fmi
+- Added Reactor::reportActiveRequests for printing the URLs and durations of the active requests to stderr when requests are rejected due to high load
+- Added the setting activerequests.high_load_report_interval (default 300 seconds, 0 disables) and the option --highloadreportinterval for limiting how often the report is printed
+- ABI changed: Options and Reactor have new members
+
 * Mon Dec 28 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.28-2.fmi
 - The plugin and engine lists are locked: admin requests could read them while plugins were still being loaded or shut down
 - Handlers are added and removed with the logging mutex locked: changing the logging mode could read a handler being removed

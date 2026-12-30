@@ -32,6 +32,9 @@ struct ThrottleOptions
   unsigned int restart_limit = 50;  // restart when down to 50 requests again
   unsigned int limit = 100;         // final max active requests
   unsigned int increase_rate = 10;  // increment current limit every 10 successful requests
+  // Minimum number of seconds between printing the active requests when requests are being
+  // rejected due to high load, zero disables the printing
+  unsigned int high_load_report_interval = 300;
 };
 
 // Storage for parsed options

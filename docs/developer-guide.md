@@ -129,7 +129,9 @@ make format              # clang-format (unlike the grid repositories, spine is 
 port and TLS settings, the three **thread pools** (`adminpool`, `slowpool`, `fastpool`:
 `maxthreads`, a count or a percentage of the cores such as `"50%"`, and `maxrequeuesize`),
 the **throttle** (`activerequests.limit`, `start_limit`, `restart_limit` and
-`increase_rate`, the active-request limits behind `isLoadHigh()`), compression, logging,
+`increase_rate`, the active-request limits behind `isLoadHigh()`, and `high_load_report_interval`,
+the minimum number of seconds between the active request reports
+`Reactor::reportActiveRequests()` prints to stderr when requests are rejected), compression, logging,
 `lazylinking`, client host name resolution (`dns.*`), `maxrequestsize` (command line
 only), the
 `staleWhileRevalidate` / `staleIfError` cache headers, and OpenTelemetry. It then

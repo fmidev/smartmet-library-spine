@@ -708,6 +708,69 @@ std::size_t Reactor::insertActiveRequest(const HTTP::Request& theRequest)
 
 // ----------------------------------------------------------------------
 /*!
+ * \brief Print the active requests to stderr when requests are rejected due to high load
+ *
+ * The requests being handled are the ones keeping the server busy, hence their URLs and
+ * durations tell why requests are being rejected. Rejections come in bursts, hence the
+ * report is printed at most once per activerequests.high_load_report_interval seconds. Only one of
+ * simultaneous callers prints, the others return at the cost of one atomic load.
+ *
+ * Returns true if the report was printed.
+ */
+// ----------------------------------------------------------------------
+
+bool Reactor::reportActiveRequests(const std::string& theReason) const
+{
+  const auto interval = itsOptions.throttle.high_load_report_interval;
+  if (interval == 0)
+    return false;
+
+  // Zero means no report has been printed, hence a zero clock reading is avoided
+  const auto now_ns =
+      std::max<std::int64_t>(1,
+                             std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                 std::chrono::steady_clock::now().time_since_epoch())
+                                 .count());
+
+  auto last_ns = itsActiveRequestsReportTime.load();
+  if (last_ns != 0 && now_ns - last_ns < std::int64_t{interval} * 1000000000)
+    return false;
+  if (!itsActiveRequestsReportTime.compare_exchange_strong(last_ns, now_ns))
+    return false;  // another thread is printing
+
+  try
+  {
+    const auto requests = getActiveRequests();
+    const auto now = Fmi::MicrosecClock::universal_time();
+
+    // Build the report first so that it is written at once and not mixed with other output.
+    // The requests are in starting order, hence the longest running ones are listed first.
+    std::string report = fmt::format("{} {}, {} active requests (limit {}/{})\n",
+                                     Spine::log_time_str(),
+                                     theReason,
+                                     requests.size(),
+                                     itsActiveRequestsLimit.load(),
+                                     itsOptions.throttle.limit);
+    for (const auto& id_info : requests)
+    {
+      const auto& info = id_info.second;
+      report += fmt::format("  {:10.3f} s  {}  {}\n",
+                            (now - info.time).total_milliseconds() / 1000.0,
+                            info.request.getClientIP(),
+                            info.request.getURI());
+    }
+    std::cerr << report << std::flush;
+    return true;
+  }
+  catch (...)
+  {
+    // Failing to print diagnostics must not disturb rejecting the request
+    return false;
+  }
+}
+
+// ----------------------------------------------------------------------
+/*!
  * \brief Remove an old active request
  */
 // ----------------------------------------------------------------------

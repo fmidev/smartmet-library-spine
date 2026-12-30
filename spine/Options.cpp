@@ -200,6 +200,10 @@ bool Options::parseOptions(int argc, char* argv[])
     const char* msgactiverequestrate =
         "set the increase rate for maximum number of simultaneous active requests";
 
+    const char* msgactiverequestreport =
+        "set the minimum number of seconds between printing the active requests when requests "
+        "are rejected due to high load (0 disables)";
+
     const char* msgmaxrequestsize = "set the maximum allowed size for requests";
 
     std::string adminthreads_str;  // --> adminpool.minsize
@@ -218,6 +222,7 @@ bool Options::parseOptions(int argc, char* argv[])
         "maxactiverequests", po::value(&throttle.limit)->default_value(throttle.limit), msgmaxactiverequests)(
         "maxactiverestartrequests", po::value(&throttle.restart_limit)->default_value(throttle.restart_limit), msgmaxactiverestartrequests)(
         "requestlimitrate", po::value(&throttle.increase_rate)->default_value(throttle.increase_rate), msgactiverequestrate)(
+        "highloadreportinterval", po::value(&throttle.high_load_report_interval)->default_value(throttle.high_load_report_interval), msgactiverequestreport)(
         "maxrequestsize", po::value(&maxrequestsize)->default_value(maxrequestsize), msgmaxrequestsize)(
         "debug,d", po::bool_switch(&debug)->default_value(debug), msgdebug)(
         "verbose,v", po::bool_switch(&verbose)->default_value(verbose), msgverbose)(
@@ -382,6 +387,9 @@ void Options::parseConfig()
       lookupHostSetting(itsConfig, throttle.limit, "activerequests.limit");  // new variable name
       lookupHostSetting(itsConfig, throttle.start_limit, "activerequests.start_limit");
       lookupHostSetting(itsConfig, throttle.increase_rate, "activerequests.increase_rate");
+      lookupHostSetting(itsConfig,
+                        throttle.high_load_report_interval,
+                        "activerequests.high_load_report_interval");
 
       // Default restart_limit is start_limit when reading the configuration file.
       throttle.restart_limit = throttle.start_limit;
@@ -456,6 +464,7 @@ void Options::report() const
               << "- at start\t\t\t= " << throttle.start_limit << "\n"
               << "- at slowdown\t\t\t= " << throttle.restart_limit << "\n"
               << "- increase rate\t\t\t= " << throttle.increase_rate << "\n"
+              << "- high load report interval\t= " << throttle.high_load_report_interval << " s\n"
               << "Compression\t\t\t= "
               << (compress ? boost::algorithm::join(contentCodings, ",") : std::string("OFF"))
               << "\n"

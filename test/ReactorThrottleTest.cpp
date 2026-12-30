@@ -9,8 +9,12 @@
 #include "Options.h"
 #include "Reactor.h"
 #include <boost/test/included/unit_test.hpp>
+#include <chrono>
 #include <cstring>
+#include <iostream>
+#include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace boost::unit_test;
@@ -33,6 +37,7 @@ constexpr unsigned int start_limit = 5;
 constexpr unsigned int restart_limit = 5;
 constexpr unsigned int final_limit = 8;
 constexpr unsigned int increase_rate = 2;
+constexpr unsigned int high_load_report_interval = 1;  // seconds
 
 // Only one Reactor can be used in a process: shutdown is a global state
 Reactor& test_reactor()
@@ -43,6 +48,7 @@ Reactor& test_reactor()
   options.throttle.restart_limit = restart_limit;
   options.throttle.limit = final_limit;
   options.throttle.increase_rate = increase_rate;
+  options.throttle.high_load_report_interval = high_load_report_interval;
   static Reactor reactor(options);
   return reactor;
 }
@@ -156,4 +162,44 @@ BOOST_AUTO_TEST_CASE(limit_rises_under_load_after_start_and_drops_later)
   BOOST_CHECK_EQUAL(reactor.completedRequestCount(), expected);
   BOOST_CHECK_EQUAL(reactor.activeRequestCount(), 0U);
   CHECK_LOAD(reactor, keys, false, "no requests are active");
+}
+
+// The active requests are printed to stderr when requests are rejected, but not more often
+// than the configured interval
+BOOST_AUTO_TEST_CASE(active_requests_report_is_rate_limited)
+{
+  BOOST_TEST_MESSAGE("+ [Reactor] Active requests report is rate limited");
+
+  Reactor& reactor = test_reactor();
+
+  static auto parsed = HTTP::parseOneRequest("GET /slow?param=value HTTP/1.1\r\n\r\n");
+  BOOST_REQUIRE(parsed.status == HTTP::ParsingStatus::COMPLETE);
+  const auto key = reactor.insertActiveRequest(*parsed.request);
+
+  std::ostringstream output;
+  auto* old_buffer = std::cerr.rdbuf(output.rdbuf());
+
+  const bool first = reactor.reportActiveRequests("Test queue was full");
+  const std::string first_output = output.str();
+  const bool second = reactor.reportActiveRequests("Test queue was full");
+  const std::string second_output = output.str();
+  std::this_thread::sleep_for(std::chrono::milliseconds(1000 * high_load_report_interval + 100));
+  const bool third = reactor.reportActiveRequests("Test queue was full");
+  const std::string third_output = output.str();
+
+  std::cerr.rdbuf(old_buffer);
+  reactor.removeActiveRequest(key, HTTP::Status::ok);
+
+  BOOST_CHECK_MESSAGE(first, "the first report must be printed");
+  BOOST_CHECK_MESSAGE(first_output.find("Test queue was full") != std::string::npos,
+                      "the reason is missing from the report: " << first_output);
+  BOOST_CHECK_MESSAGE(first_output.find("/slow?param=value") != std::string::npos,
+                      "the URL of the active request is missing from the report: " << first_output);
+  BOOST_CHECK_MESSAGE(
+      first_output.find(" s  ") != std::string::npos,
+      "the duration of the active request is missing from the report: " << first_output);
+  BOOST_CHECK_MESSAGE(!second, "a report within the interval must not be printed");
+  BOOST_CHECK_EQUAL(second_output, first_output);
+  BOOST_CHECK_MESSAGE(third, "a report must be printed again after the interval has passed");
+  BOOST_CHECK_MESSAGE(third_output.size() > first_output.size(), "the second report is missing");
 }

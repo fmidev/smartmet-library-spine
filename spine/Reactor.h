@@ -29,6 +29,7 @@
 #include <macgyver/Exception.h>
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <iterator>
 #include <list>
@@ -90,6 +91,10 @@ class Reactor final : public ContentHandlerMap
   std::size_t completedRequestCount() const { return itsActiveRequests.counter(); }
   std::size_t insertActiveRequest(const HTTP::Request& theRequest);
   void removeActiveRequest(std::size_t theKey, HTTP::Status theStatusCode);
+  // Print the active requests to stderr when requests are being rejected due to high load.
+  // Prints at most once per activerequests.high_load_report_interval seconds, returns true if
+  // printed.
+  bool reportActiveRequests(const std::string& theReason) const;
 
   // Interrupts the threads handling cancelled requests
   RequestWatcher& getRequestWatcher();
@@ -347,6 +352,8 @@ class Reactor final : public ContentHandlerMap
   mutable std::atomic_bool itsHighLoadFlag{false};       // is the load high
   mutable std::atomic_uint itsActiveRequestsLimit{0};    // current maximum
   mutable std::atomic_uint itsActiveRequestsCounter{0};  // requests since above was reset
+  // Steady clock time of the latest active requests report in nanoseconds, zero if none yet
+  mutable std::atomic<std::int64_t> itsActiveRequestsReportTime{0};
 
   ActiveRequests itsActiveRequests;
 
